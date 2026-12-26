@@ -1,0 +1,11 @@
+.env
+.venv
+__pycache__
+**/__pycache__
+data
+storage.json
+tests
+*.zip
+*.pyc
+*.mp4
+.git

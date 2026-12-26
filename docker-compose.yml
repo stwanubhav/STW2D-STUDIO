@@ -1,0 +1,21 @@
+# Run STW 2D Studio with Docker Compose:
+#   cp .env.example .env
+#   docker compose up -d --build
+services:
+  stw-2d-studio:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      STW_HOST: "0.0.0.0"
+      STW_PORT: "${STW_PORT:-8765}"
+      STW_DATA: "/data"
+    ports:
+      - "${STW_PORT:-8765}:8765"
+    volumes:
+      - stw_data:/data
+
+volumes:
+  stw_data:

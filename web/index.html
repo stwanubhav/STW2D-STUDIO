@@ -1,0 +1,1240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STW 2D Studio · AI 2D Animation Automation</title>
+<link rel="icon" type="image/svg+xml" href="/brand/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --brand:#4F46E5;--brand-press:#4338CA;--on-brand:#FFFFFF;--brand-ink:#0F172A;--brand-soft:#EEF2FF;--brand-line:#C7D2FE;--brand-deep:#3730A3;
+  --frame:#0B1120;--frame-2:#161F33;--frame-line:rgba(255,255,255,.08);--frame-text:#F1F5F9;--frame-dim:#94A3B8;
+  --bg:#FFFFFF;--muted:#F4F6FA;--line:#E2E8F0;--line-2:#CBD5E1;
+  --text:#1E293B;--dim:#475569;--faint:#94A3B8;
+  --good:#059669;--good-soft:#ECFDF5;--warn:#D97706;--warn-soft:#FFFBEB;--bad:#DC2626;--bad-soft:#FEF2F2;
+  --r-lg:16px;--r:12px;--r-sm:8px;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--frame);color:var(--text);font:14px/1.5 "Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+h1,h2,h3,.hero h2,.topbar h1,.card-head h2,.dlg h2,.tile b,.kpi b{font-family:"Space Grotesk","Plus Jakarta Sans","Segoe UI",sans-serif}
+h1,h2,h3,h4,p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+svg{width:18px;height:18px;flex:none;fill:currentColor}
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);height:100vh}
+.side{background:var(--frame);color:var(--frame-text);display:flex;flex-direction:column;height:100vh;padding:14px 10px 12px;min-width:0}
+.side-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px 20px}
+.side-head .logo{height:34px;width:auto;display:block}
+.nav{display:flex;flex-direction:column;gap:2px;overflow-y:auto;flex:1;min-height:0;scrollbar-width:none}
+.nav h4{font-size:11.5px;font-weight:600;color:var(--frame-dim);padding:14px 10px 4px;text-transform:uppercase;letter-spacing:.05em}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;min-height:35px;padding:0 10px;border-radius:8px;border:0;background:transparent;color:var(--frame-text);font-size:13.5px;font-weight:500;cursor:pointer;text-align:left}
+.nav-item:hover{background:rgba(255,255,255,.05)}
+.nav-item.on{background:var(--brand);color:var(--on-brand);font-weight:600}
+.nav-item svg{width:17px;height:17px;color:var(--frame-dim)}
+.nav-item.on svg{color:var(--on-brand)}
+.nav-item .label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--frame-dim);flex:none}
+.dot.run{background:#F59E0B;animation:pulse 1.2s infinite}
+.dot.auto{background:#10B981}
+@keyframes pulse{50%{opacity:.4}}
+.side-foot{display:flex;flex-direction:column;gap:6px;padding-top:12px;border-top:1px solid var(--frame-line)}
+.ai-card{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--frame-line);background:var(--frame-2);color:var(--frame-text);cursor:pointer;text-align:left}
+.ai-card:hover{border-color:rgba(255,255,255,.18)}
+.ai-card.on{border-color:var(--brand);background:rgba(79,70,229,.22)}
+.ai-ic{width:28px;height:28px;border-radius:8px;background:rgba(99,102,241,.2);color:#A5B4FC;display:grid;place-items:center;flex:none}
+.ai-tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+.ai-tx small{font-size:11px;color:var(--frame-dim)}
+.ai-tx b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-n{font-size:11px;color:#A5B4FC;white-space:nowrap}
+.me{display:flex;align-items:center;gap:6px}
+.me-btn{flex:1;display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:9px;border:0;background:transparent;color:var(--frame-text);cursor:pointer;text-align:left;min-width:0}
+.me-btn:hover{background:var(--frame-2)}
+.me-btn .who{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.me-btn .who b{font-size:13px}
+.me-btn .who span{font-size:11px;color:var(--frame-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon-btn{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;border:0;background:transparent;color:var(--frame-dim);cursor:pointer;position:relative;flex:none}
+.icon-btn:hover{background:var(--frame-2);color:#fff}
+.dotn{position:absolute;top:4px;right:4px;min-width:16px;height:16px;border-radius:99px;background:var(--bad);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+
+main{background:var(--bg);margin:8px 8px 8px 0;border-radius:var(--r-lg);height:calc(100vh - 16px);overflow-y:auto;min-width:0;position:relative}
+.topbar{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 26px;border-bottom:1px solid var(--line)}
+.topbar .titles{flex:1;min-width:180px}
+.topbar h1{font-size:20px;font-weight:700;color:var(--brand-ink);line-height:1.2}
+.topbar p{font-size:12.5px;color:var(--dim)}
+.utabs{display:flex;gap:4px;padding:3px;background:var(--muted);border-radius:10px}
+.tabbtn{height:32px;padding:0 13px;border-radius:8px;border:0;background:transparent;color:var(--dim);font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.tabbtn:hover{color:var(--brand-ink)}
+.tabbtn.on{background:#fff;color:var(--brand-ink);border:1px solid var(--line)}
+.tabbtn .n{font-size:11px;padding:1px 6px;border-radius:99px;background:var(--brand-soft);color:var(--brand-deep)}
+.ist-clock{display:inline-flex;align-items:center;gap:8px;padding:4px 11px;background:var(--muted);border:1px solid var(--line-2);border-radius:10px;white-space:nowrap}
+.ist-clock-svg{width:16px;height:16px;color:var(--brand)}
+.ist-time{font-weight:700;font-variant-numeric:tabular-nums;color:var(--brand-ink);font-size:12px}
+.ist-date{font-size:11px;color:var(--dim);margin-left:5px}
+.ist-label{font-size:10px;font-weight:600;color:var(--dim)}
+.vb{display:flex;align-items:center;gap:12px;margin:14px 26px 0;padding:12px 16px;border-radius:12px;background:var(--brand-soft);color:var(--brand-deep);font-size:13.5px}
+.vb.warn{background:var(--warn-soft);color:#92400E}
+.vb span{flex:1}
+.hero{margin:18px 26px 0;padding:24px 26px;border-radius:16px;background:linear-gradient(135deg,#EEF2FF 0%,#F8FAFC 65%,#E0F2FE 100%);border:1px solid var(--brand-line)}
+.hero h2{font-size:23px;color:var(--brand-ink);margin-bottom:4px}
+.hero p{color:var(--dim);font-size:13.5px;margin-bottom:14px}
+.composer{background:#fff;border:1px solid var(--line-2);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.composer-input{display:flex;align-items:center;gap:10px}
+.composer-input input{flex:1;border:0;outline:0;font-size:14.5px;background:transparent}
+.composer-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.content{padding:20px 26px 36px;display:flex;flex-direction:column;gap:18px}
+
+.btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:9px;border:1px solid var(--line-2);background:#fff;color:var(--text);font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--muted)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:var(--brand-press)}
+.btn.danger{background:#fff;border-color:#FECACA;color:var(--bad)}
+.btn.danger:hover{background:var(--bad-soft)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.sm{height:30px;padding:0 10px;font-size:12px;border-radius:7px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:4px}
+.tile i{color:var(--brand);font-style:normal}
+.tile b{font-size:26px;color:var(--brand-ink);line-height:1.1;margin-top:4px}
+.tile span{font-size:12.5px;color:var(--dim)}
+
+.home-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:16px}
+@media(max-width:980px){.home-grid{grid-template-columns:1fr}.app{grid-template-columns:1fr}.side{display:none}}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.card-head h2{font-size:16px;color:var(--brand-ink)}
+.sub{font-size:12.5px;color:var(--dim)}
+.help{font-size:13px;color:var(--dim);margin-bottom:12px}
+.kpis{display:flex;gap:18px;flex-wrap:wrap}
+.kpi{display:flex;flex-direction:column;line-height:1.2}
+.kpi b{font-size:18px;color:var(--brand-ink)}
+.kpi span{font-size:11.5px;color:var(--dim)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--dim);margin-bottom:6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.chart{width:100%;height:auto;display:block}
+.chart .gl{stroke:var(--line);stroke-width:1}
+.chart text{font-size:11px;fill:var(--faint)}
+.chart .b1{fill:var(--brand)}
+.chart .b2{fill:var(--brand-ink)}
+.chart .none{font-size:13px;fill:var(--faint)}
+
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11.5px;font-weight:600;color:var(--dim);padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.lnk{color:var(--brand);text-decoration:none;font-weight:600;cursor:pointer}
+.lnk:hover{text-decoration:underline}
+
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;font-size:11.5px;font-weight:600;background:var(--muted);color:var(--dim);white-space:nowrap}
+.pill.ok{background:var(--good-soft);color:var(--good)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.live{background:var(--brand-soft);color:var(--brand)}
+
+/* Pipeline flow (BitsLogic logic inside STW Cut clean cards) */
+.pipe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
+.pnode{border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff;position:relative;transition:border-color .15s}
+.pnode.done{border-color:#A7F3D0;background:#F0FDF4}
+.pnode.run{border-color:#F59E0B;background:#FFFBEB}
+.pnode.wait{border-color:var(--brand);background:var(--brand-soft)}
+.pnode.fail{border-color:#FECACA;background:var(--bad-soft)}
+.pnode .ptop{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:13px;color:var(--brand-ink)}
+.pnode .pdesc{font-size:11.5px;color:var(--dim);margin-top:3px}
+.pnode .pbadge{font-size:11px;font-weight:700}
+.pnode.done .pbadge{color:var(--good)}
+.pnode.run .pbadge{color:var(--warn)}
+.pnode.wait .pbadge{color:var(--brand)}
+.pnode.fail .pbadge{color:var(--bad)}
+
+.review-split{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:860px){.review-split{grid-template-columns:1fr}}
+video.vprev{width:100%;border-radius:12px;background:#0B1120;border:1px solid var(--line)}
+img.sheet{width:100%;border-radius:12px;border:1px solid var(--line)}
+
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.vcard{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.vcard .vthumb{aspect-ratio:9/16;max-height:290px;background:#0B1120;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.vcard .vthumb img{width:100%;height:100%;object-fit:cover}
+.vcard .vbody{padding:12px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.vcard .vbody h3{font-size:14px;color:var(--brand-ink);line-height:1.3}
+.vcard .vacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:740px){.fields{grid-template-columns:1fr}}
+.f{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:600;color:var(--brand-ink)}
+.f.span{grid-column:1/-1}
+.f input,.f select,.f textarea{width:100%;padding:8px 11px;border-radius:9px;border:1px solid var(--line-2);background:#fff;font-weight:400;color:var(--text)}
+.f textarea{resize:vertical}
+.sw{display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-weight:600;font-size:13.5px}
+.sw input{margin-top:3px;accent-color:var(--brand)}
+.sw small{display:block;font-weight:400;font-size:12px;color:var(--dim)}
+.ck{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border:1px solid var(--line-2);border-radius:9px;font-size:12.5px;font-weight:600;cursor:pointer;background:#fff}
+.ck input{accent-color:var(--brand)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+.set-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:820px){.set-layout{grid-template-columns:1fr}}
+.set-nav{display:flex;flex-direction:column;gap:4px}
+.set-link{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--text);border:1px solid transparent}
+.set-link:hover{background:var(--muted)}
+.set-link.on{background:var(--brand-soft);border-color:var(--brand-line);color:var(--brand-deep)}
+.set-link b{display:block;font-size:13.5px}
+.set-link small{display:block;font-size:11.5px;color:var(--dim)}
+.appcard{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:#fff}
+.applogo{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;flex:none;color:#fff;font-weight:800}
+.apptx{flex:1;min-width:200px;display:flex;flex-direction:column;gap:2px}
+.apptx b{font-size:14.5px;color:var(--brand-ink)}
+.apptx span{font-size:12.5px;color:var(--dim)}
+.applist{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.applist div{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px}
+.appsetup{flex-basis:100%;border-top:1px solid var(--line);padding-top:14px;margin-top:6px;display:flex;flex-direction:column;gap:10px}
+.copyrow{display:flex;align-items:center;gap:8px;background:var(--muted);padding:8px 10px;border-radius:8px}
+.copyrow code{flex:1;font-size:12px;overflow-wrap:anywhere}
+
+.log{background:#0B1120;color:#CBD5E1;border-radius:12px;padding:12px 14px;font:12px/1.6 ui-monospace,Consolas,monospace;max-height:260px;overflow:auto}
+.log div{display:flex;gap:10px}
+.log time{color:#64748B;flex:none}
+.savebar{position:sticky;bottom:14px;display:none;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:var(--brand-ink);color:#fff;margin-top:14px}
+.savebar.on{display:flex}
+.savebar span{flex:1;display:flex;align-items:center;gap:8px;font-size:13px}
+
+dialog{border:1px solid var(--line);border-radius:16px;padding:0;max-width:520px;width:calc(100% - 28px);background:#fff}
+dialog::backdrop{background:rgba(15,23,42,.55)}
+.dlg{padding:20px 22px;display:flex;flex-direction:column;gap:12px}
+.dlg h2{font-size:18px;color:var(--brand-ink)}
+.dlg-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+
+#toasts{position:fixed;right:18px;bottom:18px;z-index:50;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--brand-ink);color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:600}
+.toast.ok{background:var(--good)}
+.toast.bad{background:var(--bad)}
+.pop{position:fixed;z-index:30;width:320px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.hbar{display:flex;flex-direction:column;gap:10px}
+.hbar-row .top{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px}
+.track{height:8px;border-radius:99px;background:var(--muted);overflow:hidden}
+.track i{display:block;height:100%;background:var(--brand)}
+.empty{text-align:center;padding:34px 16px;color:var(--dim)}
+.empty b{display:block;color:var(--brand-ink);font-size:15px;margin-bottom:4px}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="side">
+    <div class="side-head">
+      <img class="logo" src="/brand/logo-light.svg" alt="STW 2D Studio">
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot" id="foot"></div>
+  </aside>
+  <main id="main">
+    <header class="topbar">
+      <div class="titles"><h1 id="title">Home</h1><p id="subtitle"></p></div>
+      <nav class="utabs" id="utabs"></nav>
+      <div class="ist-clock" title="India Standard Time · IST (UTC+5:30)">
+        <svg viewBox="0 0 256 256" class="ist-clock-svg"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"/></svg>
+        <div>
+          <div><span class="ist-time" id="istTime">--:--:--</span><span class="ist-date" id="istDate">---</span></div>
+          <div class="ist-label">India Standard Time · IST</div>
+        </div>
+      </div>
+      <div class="row" id="actions"></div>
+    </header>
+    <div id="vbanner"></div>
+    <div id="heroSlot"></div>
+    <div class="content" id="view"></div>
+  </main>
+</div>
+
+<dialog id="formdlg"></dialog>
+<div id="toasts"></div>
+<div class="pop" id="bellpop" hidden></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const I = {
+  home:"<path d='M219.31,108.68l-80-80a16,16,0,0,0-22.62,0l-80,80A15.87,15.87,0,0,0,32,120v96a8,8,0,0,0,8,8H216a8,8,0,0,0,8-8V120A15.87,15.87,0,0,0,219.31,108.68ZM208,208H48V120l80-80,80,80Z'/>",
+  film:"<path d='M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,88h80v80H40Zm96,0h80v80H136Z'/>",
+  chart:"<path d='M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16Z'/>",
+  bolt:"<path d='M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17Z'/>",
+  cog:"<path d='M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a8,8,0,0,0,6.47.58,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Z'/>",
+  plug:"<path d='M237.66,18.34a8,8,0,0,0-11.32,0l-52.4,52.41-5.37-5.38a32.05,32.05,0,0,0-45.26,0L100,88.69l-6.34-6.35A8,8,0,0,0,82.34,93.66L88.69,100,65.37,123.31a32,32,0,0,0,0,45.26l5.38,5.37-52.41,52.4a8,8,0,0,0,11.32,11.32l52.4-52.41,5.37,5.38a32,32,0,0,0,45.26,0L156,167.31l6.34,6.35a8,8,0,0,0,11.32-11.32L167.31,156l23.32-23.31a32,32,0,0,0,0-45.26l-5.38-5.37,52.41-52.4A8,8,0,0,0,237.66,18.34Z'/>",
+  plus:"<path d='M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z'/>",
+  play:"<path d='M232.4,114.49,88.32,26.35a16,16,0,0,0-16.2-.3A15.86,15.86,0,0,0,64,39.87V216.13A15.94,15.94,0,0,0,80,232a16.07,16.07,0,0,0,8.36-2.35L232.4,141.51a15.81,15.81,0,0,0,0-27Z'/>",
+  pause:"<path d='M200,32H160a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Z'/>",
+  clock:"<path d='M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z'/>",
+  check:"<path d='M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34Z'/>",
+  bell:"<path d='M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06Z'/>",
+  send:"<path d='M227.32,28.68a16,16,0,0,0-15.66-4.08L19.57,82.84a16,16,0,0,0-2.49,29.8L102,154l41.3,84.87A15.86,15.86,0,0,0,157.74,248a15.88,15.88,0,0,0,14-11.51l58.2-191.94A16,16,0,0,0,227.32,28.68Z'/>",
+  trash:"<path d='M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16Z'/>",
+  warn:"<path d='M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm-8,56a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm8,104a12,12,0,1,1,12-12A12,12,0,0,1,128,184Z'/>",
+  folder:"<path d='M245,110.64A16,16,0,0,0,232,104H216V88a16,16,0,0,0-16-16H130.67L102.94,51.2A16.14,16.14,0,0,0,93.34,48H40A16,16,0,0,0,24,64V208a8,8,0,0,0,8,8H211.1a8,8,0,0,0,7.59-5.47l28.49-85.47A16.05,16.05,0,0,0,245,110.64Z'/>",
+  book:"<path d='M208,24H72A32,32,0,0,0,40,56V224a8,8,0,0,0,8,8H192a8,8,0,0,0,0-16H56a16,16,0,0,1,16-16H208a8,8,0,0,0,8-8V32A8,8,0,0,0,208,24Z'/>",
+  copy:"<path d='M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32Z'/>",
+  server:"<path d='M208,40H48A16,16,0,0,0,32,56v48a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V56A16,16,0,0,0,208,40Zm0,64H48V56H208v48Zm0,32H48a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V152A16,16,0,0,0,208,136Zm0,64H48V152H208v48ZM188,80a10,10,0,1,1-10-10A10,10,0,0,1,188,80Zm0,96a10,10,0,1,1-10-10A10,10,0,0,1,188,176Z'/>",
+};
+const ic = n => `<svg viewBox="0 0 256 256">${I[n] || I.bolt}</svg>`;
+
+const S = {
+  view: "overview",
+  wtab: "pipeline",
+  stab: "ai",
+  v: -1,
+  status: {},
+  workspaces: [],
+  videos: [],
+  accounts: [],
+  overview: null,
+  aiBrief: {},
+  unread: 0,
+  selRunId: null,
+  editScriptRunId: null,
+  setupOpen: null,
+};
+
+const PIPE_META = {
+  research: ["Research", "Finds viral outlier topics"],
+  hooks: ["Hooks", "Extracts opening hooks"],
+  strategy: ["Strategy", "Picks topic + angle + twist"],
+  script: ["Script", "Writes 2D explainer loop"],
+  factcheck: ["Fact Check", "Verifies claims & rewrites"],
+  style: ["Style", "Rotates 2D visual theme"],
+  scenes: ["2D Scenes", "Storyboards vector elements"],
+  render: ["2D Render", "Voice + music + 2D MP4"],
+  framecheck: ["Frame QA", "Checks sheet for collisions"],
+  cover: ["Cover + Meta", "Title, tags & cover frame"],
+  approval: ["Approval", "GUI or Telegram Approve/Edit"],
+  publish: ["Schedule", "Queues to connected apps"],
+};
+
+function formatIst(sec) {
+  if (!sec) return "--";
+  return new Date(sec * 1000).toLocaleString("en-IN", {timeZone:"Asia/Kolkata", weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit", hour12:true}) + " IST";
+}
+function getIstParts(sec) {
+  const d = sec ? new Date(sec * 1000) : new Date(Date.now() + 3600000);
+  const parts = new Intl.DateTimeFormat("en-IN", {timeZone:"Asia/Kolkata", year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hourCycle:"h23"}).formatToParts(d);
+  const g = t => parts.find(p => p.type === t)?.value || "";
+  return {date: `${g("year")}-${g("month")}-${g("day")}`, time: `${g("hour").padStart(2,"0")}:${g("minute").padStart(2,"0")}`};
+}
+function tickClock() {
+  const now = new Date();
+  $("#istTime").textContent = now.toLocaleTimeString("en-IN", {timeZone:"Asia/Kolkata", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:true});
+  $("#istDate").textContent = now.toLocaleDateString("en-IN", {timeZone:"Asia/Kolkata", weekday:"short", day:"numeric", month:"short"});
+}
+setInterval(tickClock, 1000); tickClock();
+
+async function api(path, opt) {
+  const r = await fetch(path, opt);
+  if (!r.ok) { let d = r.statusText; try { d = (await r.json()).detail || d; } catch {} throw new Error(d); }
+  return r.json();
+}
+const send = (p, body, method = "POST") => api(p, {method, headers:{"Content-Type":"application/json"}, body:JSON.stringify(body ?? {})});
+
+function toast(msg, kind = "") {
+  const t = document.createElement("div");
+  t.className = "toast " + kind;
+  t.textContent = msg;
+  $("#toasts").appendChild(t);
+  setTimeout(() => t.remove(), 4200);
+}
+
+function askReschedule(defaultDate, defaultTime) {
+  return new Promise(res => {
+    const d = $("#formdlg");
+    d.innerHTML = `<form method="dialog" class="dlg">
+      <h2>Reschedule upload (IST)</h2>
+      <p class="help">Pick a new date and time in India Standard Time · IST (UTC+5:30) for this 2D animation video.</p>
+      <div class="two">
+        <label class="f">Date (IST)<input type="date" id="reschedDate" value="${defaultDate}"></label>
+        <label class="f">Time (IST)<input type="time" id="reschedTime" value="${defaultTime}"></label>
+      </div>
+      <div class="dlg-foot"><button class="btn" value="no">Cancel</button><button class="btn primary" value="yes">${ic("check")}Reschedule</button></div>
+    </form>`;
+    d.onclose = () => {
+      if (d.returnValue !== "yes") return res(null);
+      const dv = $("#reschedDate").value, tv = $("#reschedTime").value;
+      if (!dv || !tv) { toast("Pick both date and time", "bad"); return res(null); }
+      const ts = Date.parse(`${dv}T${tv}:00+05:30`) / 1000;
+      if (isNaN(ts) || ts <= Date.now() / 1000) { toast("Scheduled time must be in the future (IST)", "bad"); return res(null); }
+      res(ts);
+    };
+    d.returnValue = "no"; d.showModal();
+  });
+}
+
+function askPromptInput(title, help, placeholder, okLabel = "Submit") {
+  return new Promise(res => {
+    const d = $("#formdlg");
+    d.innerHTML = `<form method="dialog" class="dlg">
+      <h2>${esc(title)}</h2><p class="help">${esc(help)}</p>
+      <label class="f"><textarea id="dlgTxt" rows="3" placeholder="${esc(placeholder)}"></textarea></label>
+      <div class="dlg-foot"><button class="btn" value="no">Cancel</button><button class="btn primary" value="yes">${esc(okLabel)}</button></div>
+    </form>`;
+    d.onclose = () => res(d.returnValue === "yes" ? ($("#dlgTxt").value || "").trim() : null);
+    d.returnValue = "no"; d.showModal();
+  });
+}
+
+function curWs() {
+  return S.view.startsWith("w:") ? S.workspaces.find(w => w.id === S.view.slice(2)) : null;
+}
+
+function drawShell() {
+  const nav = [
+    ["overview", "Home", "home"],
+    ["videos", "All 2D Videos", "film"],
+    ["usage", "AI Usage", "chart"],
+  ].map(([k, l, i]) => `<button class="nav-item ${S.view === k ? "on" : ""}" data-act="go" data-v="${k}">${ic(i)}<span class="label">${l}</span></button>`).join("");
+
+  const wsNav = S.workspaces.map(w => {
+    const cls = w.active_run ? "run" : (w.auto_run ? "auto" : "");
+    return `<button class="nav-item ${S.view === "w:" + w.id ? "on" : ""}" data-act="go" data-v="w:${esc(w.id)}"><span class="dot ${cls}"></span><span class="label">${esc(w.name)}</span></button>`;
+  }).join("");
+
+  $("#nav").innerHTML = `${nav}<h4>Automations</h4>${wsNav}<button class="nav-item" data-act="new_ws">${ic("plus")}<span class="label">New automation</span></button>`;
+
+  const ai = S.aiBrief || {};
+  const sv = S.serverBrief || {};
+  $("#foot").innerHTML = `
+    <button class="ai-card ${S.view === "server" ? "on" : ""}" data-act="go" data-v="server" title="View CPU, GPU, RAM and storage details">
+      <span class="ai-ic">${ic("server")}</span>
+      <span class="ai-tx"><small>Server</small><b id="svSideTxt">CPU ${sv.cpu_pct ?? "--"}% · RAM ${sv.ram_pct ?? "--"}%</b></span>
+      <span class="ai-n" id="svSideGpu" ${sv.gpu_pct == null ? "hidden" : ""}>GPU ${sv.gpu_pct ?? 0}%</span>
+    </button>
+    <button class="ai-card ${S.view === "usage" ? "on" : ""}" data-act="go" data-v="usage">
+      <span class="ai-ic">${ic("bolt")}</span>
+      <span class="ai-tx"><small>AI Engine</small><b>${ai.ready ? esc(ai.provider) : "Not set up"}</b></span>
+      ${ai.ready ? `<span class="ai-n">${ai.today_calls || 0} today</span>` : ""}
+    </button>
+    <div class="me">
+      <button class="me-btn" data-act="go" data-v="settings" data-tab="apps">
+        <span class="ai-ic">${ic("cog")}</span>
+        <span class="who"><b>Settings</b><span>AI, Connected Apps, Prompts</span></span>
+      </button>
+      <button class="icon-btn" data-act="bell" title="Notifications">${ic("bell")}${S.unread ? `<span class="dotn">${S.unread}</span>` : ""}</button>
+    </div>`;
+
+  const w = curWs();
+  let title = {overview:"Home", videos:"All 2D Videos", usage:"AI Usage", server:"Server Information", settings:"Settings"}[S.view] || "Home";
+  let sub = {
+    overview: `${S.workspaces.length} automation workspace(s) · ${S.accounts.length} connected app(s)`,
+    videos: "Every 2D animated video generated across your automations.",
+    usage: "Tokens and calls used by your AI provider.",
+    server: "Live CPU, GPU, memory (RAM), storage, and runtime status.",
+    settings: "AI keys, Connected Apps (YouTube, Instagram, TikTok, Telegram, Webhooks) and Prompts.",
+  }[S.view] || "";
+  let tabs = "", acts = "";
+  if (w) {
+    title = w.name;
+    sub = w.niche;
+    tabs = [["pipeline","Pipeline",0],["knowledge","Knowledge",0],["setup","Setup",0],["activity","Activity",(w.log||[]).length]].map(([k,l,n]) =>
+      `<button class="tabbtn ${S.wtab === k ? "on" : ""}" data-act="wtab" data-t="${k}">${l}${n ? `<span class="n">${n}</span>` : ""}</button>`).join("");
+    acts = `<button class="btn primary" data-act="run_ws" data-id="${esc(w.id)}">${ic("play")}Run 2D Automation</button>`;
+  } else if (S.view === "overview") {
+    acts = `<button class="btn" data-act="new_ws">${ic("plus")}New automation</button>`;
+  } else if (S.view === "server") {
+    acts = `<button class="btn" data-act="refresh_server">${ic("server")}Refresh now</button>`;
+  }
+  $("#title").textContent = title;
+  $("#subtitle").textContent = sub;
+  $("#utabs").innerHTML = tabs;
+  $("#actions").innerHTML = acts;
+
+  // Banners
+  let vb = "";
+  if (S.status.ffmpeg === false) {
+    vb = `<div class="vb warn">${ic("warn")}<span><b>FFmpeg is not detected on PATH.</b> Install FFmpeg to render 2D animation MP4 files.</span></div>`;
+  } else if (!ai.ready && S.view !== "settings") {
+    vb = `<div class="vb">${ic("bolt")}<span><b>AI key not configured yet.</b> Connect Gemini, OpenAI, Claude, Groq, or Ollama — or enable <b>Demo mode</b> to test the 2D animation renderer immediately.</span><button class="btn sm primary" data-act="go" data-v="settings" data-tab="ai">Configure AI</button></div>`;
+  }
+  $("#vbanner").innerHTML = vb;
+}
+
+function go(v, tab) {
+  S.view = v;
+  if (tab && v === "settings") S.stab = tab;
+  if (tab && v.startsWith("w:")) S.wtab = tab;
+  S.selRunId = null;
+  render();
+  const path = v === "overview" ? "/app" : v === "settings" ? `/app/settings/${S.stab}` : `/app/${v}`;
+  if (location.pathname !== path) history.pushState({}, "", path);
+}
+
+function barChart(daily) {
+  const W = 720, H = 210, pl = 30, pb = 26, pt = 12, n = daily.length || 1, ch = H - pt - pb;
+  const peak = Math.max(1, ...daily.map(d => Math.max(d.videos, d.posted)));
+  const step = Math.max(1, Math.ceil(peak / 4)), top = step * 4, cw = (W - pl) / n, bw = Math.min(14, (cw - 10) / 2);
+  const y = v => pt + ch * (1 - v / top);
+  let g = "";
+  for (let i = 0; i <= 4; i++) g += `<line class="gl" x1="${pl}" x2="${W}" y1="${y(i*step)}" y2="${y(i*step)}"/><text x="${pl-6}" y="${y(i*step)+4}" text-anchor="end">${i*step}</text>`;
+  daily.forEach((d, i) => {
+    const cx = pl + i * cw + cw / 2, lab = new Date(d.day + "T12:00").toLocaleDateString([], {day:"numeric", month:"short"});
+    g += `<g><title>${lab}: ${d.videos} videos, ${d.posted} posted</title>
+      <rect class="b1" x="${cx-bw-1}" y="${y(d.videos)}" width="${bw}" height="${Math.max(0, ch*d.videos/top)}" rx="3"/>
+      <rect class="b2" x="${cx+1}" y="${y(d.posted)}" width="${bw}" height="${Math.max(0, ch*d.posted/top)}" rx="3"/></g>`;
+    if (i % 2 === (n - 1) % 2) g += `<text x="${cx}" y="${H-6}" text-anchor="middle">${i === n-1 ? "Today" : lab}</text>`;
+  });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+
+function drawOverview() {
+  const o = S.overview || {workspaces:[], posts:[], daily:[], paused:false, running_count:0};
+  const sum = k => o.workspaces.reduce((a, r) => a + (r[k] || 0), 0);
+  const d14 = k => (o.daily || []).reduce((a, d) => a + (d[k] || 0), 0);
+  const wsOpts = S.workspaces.map(w => `<option value="${esc(w.id)}">${esc(w.name)}</option>`).join("");
+  const modes = S.status.content_modes || {explain: "Explain-Based (How & Why)", story: "Story-Based (Character Narrative)"};
+  const defMode = S.workspaces[0]?.content_mode || "explain";
+  const modeOpts = mSel => Object.entries(modes).map(([k, l]) => `<option value="${esc(k)}" ${mSel === k ? "selected" : ""}>${esc(l)}</option>`).join("");
+
+  $("#heroSlot").innerHTML = `<section class="hero">
+    <h2>What 2D animation do you want to automate today?</h2>
+    <p>AI researches viral hooks, writes &amp; fact-checks the script, builds 2D vector scenes, renders MP4, asks your approval, and schedules uploads.</p>
+    <div class="composer">
+      <div class="composer-input">${ic("bolt")}<input id="hero_topic" placeholder="Optional topic or title hint (or toggle 'Use my script' below)"></div>
+      <div id="hero_script_box" hidden style="padding:8px 12px 2px;border-top:1px solid var(--line)">
+        <textarea id="hero_script" rows="4" placeholder="Paste or write your script here (each sentence or line becomes an animated scene matching your exact story)..." style="width:100%;padding:8px 10px;border:1px solid var(--line-2);border-radius:9px;font-size:13px"></textarea>
+        <label class="ck" style="margin-top:6px"><input type="checkbox" id="hero_enhance" checked>Enhance &amp; pace script with AI (keeps your exact plot &amp; facts)</label>
+      </div>
+      <div class="composer-bar">
+        <select id="hero_ws" style="padding:6px 10px;border-radius:8px;border:1px solid var(--line-2)">${wsOpts || '<option value="">Create workspace first</option>'}</select>
+        <select id="hero_mode" style="padding:6px 10px;border-radius:8px;border:1px solid var(--line-2)">${modeOpts(defMode)}</select>
+        <label class="ck"><input type="checkbox" id="hero_use_script">Use my script</label>
+        <label class="ck"><input type="checkbox" id="hero_demo" ${!S.aiBrief?.ready ? "checked" : ""}>Demo mode (no AI key)</label>
+        <span style="flex:1"></span>
+        <button class="btn" data-act="hero_run" data-mode="plan">Plan Script Only</button>
+        <button class="btn primary" data-act="hero_run" data-mode="run">${ic("play")}Create 2D Video &amp; Schedule</button>
+      </div>
+    </div>
+  </section>`;
+
+  const pst = p => p.status === "posted" ? `<span class="pill ok">Posted</span>` : p.status === "failed" ? `<span class="pill bad">Failed</span>` : p.status === "cancelled" ? `<span class="pill">Cancelled</span>` : p.status === "posting" ? `<span class="pill warn">Uploading…</span>` : `<span class="pill live">${formatIst(p.due_at)}</span>`;
+
+  $("#view").innerHTML = `
+    <div class="tiles">
+      <div class="tile"><i>${ic("bolt")}</i><b>${o.running_count}</b><span>Running pipelines</span></div>
+      <div class="tile"><i>${ic("film")}</i><b>${sum("videos_today")}</b><span>2D videos today</span></div>
+      <div class="tile"><i>${ic("send")}</i><b>${sum("posted_today")}</b><span>Posted today</span></div>
+      <div class="tile"><i>${ic("clock")}</i><b>${sum("queued")}</b><span>Waiting to upload${sum("failed") ? ` · <span style="color:var(--bad)">${sum("failed")} failed</span>` : ""}</span></div>
+    </div>
+    <div class="home-grid">
+      <div class="card">
+        <div class="card-head"><div><h2>Activity</h2><p class="sub">Last 14 days</p></div>
+          <div class="kpis"><div class="kpi"><b>${d14("videos")}</b><span>2D videos</span></div><div class="kpi"><b>${d14("posted")}</b><span>Posted</span></div><div class="kpi"><b>${sum("views").toLocaleString()}</b><span>Views</span></div></div>
+        </div>
+        <div class="legend"><span><i style="background:var(--brand)"></i>2D Videos Made</span><span><i style="background:var(--brand-ink)"></i>Uploaded</span></div>
+        ${barChart(o.daily || [])}
+      </div>
+      <div class="card">
+        <div class="card-head"><div><h2>Connected Apps</h2><p class="sub">Upload &amp; alert destinations</p></div><button class="btn sm" data-act="go" data-v="settings" data-tab="apps">Manage</button></div>
+        ${S.accounts.length ? S.accounts.map(a => `<div class="row" style="padding:7px 0;border-bottom:1px solid var(--line)"><span class="pill ok">${esc(a.label)}</span><b>${esc(a.name)}</b></div>`).join("") : `<p class="help">No apps connected yet. Connect YouTube, Instagram, TikTok, Telegram or Custom Webhooks in Settings.</p>`}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h2>Automation Workspaces</h2><p class="sub">Each niche channel with its own schedule, AI prompts and connected apps</p></div><button class="btn sm" data-act="new_ws">${ic("plus")}New automation</button></div>
+      ${o.workspaces.length ? `<div class="scroll"><table><tr><th>Automation</th><th>Status</th><th>Daily Trigger</th><th>Auto-post</th><th class="num">Videos</th><th class="num">Queued</th><th class="num">Views</th></tr>
+      ${o.workspaces.map(r => `<tr><td><a class="lnk" data-act="go" data-v="w:${esc(r.id)}">${esc(r.name)}</a></td><td><span class="pill ${r.state==="running"?"warn":r.state==="scheduled"?"ok":""}">${esc(r.state)}</span></td><td>${r.state==="scheduled"?"Auto (IST)":"Manual"}</td><td>${r.autopost?`<span class="pill ok">On</span>`:`<span class="pill">Off</span>`}</td><td class="num">${r.videos_today} / ${r.videos_total}</td><td class="num">${r.queued}</td><td class="num">${r.views.toLocaleString()}</td></tr>`).join("")}</table></div>` : `<div class="empty"><b>No automations yet</b>Click "New automation" to create your first 2D animation channel.</div>`}
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h2>Post Queue &amp; Rescheduler</h2><p class="sub">${o.paused ? "All posting paused." : "Queued 2D videos upload at their scheduled IST time. Reschedule any waiting upload below."}</p></div>
+        <button class="btn ${o.paused ? "primary" : ""}" data-act="pause">${ic(o.paused ? "play" : "pause")}${o.paused ? "Resume posting" : "Pause all posting"}</button>
+      </div>
+      ${o.posts.length ? `<div class="scroll"><table><tr><th>Scheduled (IST)</th><th>Video</th><th>Workspace</th><th>Connected App</th><th class="num">Views</th><th style="text-align:right">Actions</th></tr>
+      ${o.posts.map(p => `<tr>
+        <td>${pst(p)}</td>
+        <td>${p.url ? `<a class="lnk" href="${esc(p.url)}" target="_blank">${esc(p.title)}</a>` : `<b>${esc(p.title)}</b>`}${p.error ? `<div style="color:var(--bad);font-size:11.5px">${esc(p.error)}</div>` : ""}</td>
+        <td>${esc(p.workspace_name)}</td>
+        <td>${esc(p.account_name)} <span class="sub">(${esc(p.platform)})</span></td>
+        <td class="num">${p.views ?? "–"}</td>
+        <td style="text-align:right;white-space:nowrap">
+          ${p.status === "scheduled" ? `<button class="btn sm" data-act="preschedule" data-id="${esc(p.id)}" data-due="${p.due_at}">Reschedule</button> <button class="btn sm" data-act="pcancel" data-id="${esc(p.id)}">Cancel</button>` : ""}
+          ${p.status === "failed" || p.status === "cancelled" ? `<button class="btn sm" data-act="pretry" data-id="${esc(p.id)}">Retry</button>` : ""}
+        </td></tr>`).join("")}</table></div>` : `<p class="help">Nothing queued or posted yet. Run a 2D automation or schedule a video from All 2D Videos.</p>`}
+    </div>`;
+}
+
+function drawWorkspace(w) {
+  $("#heroSlot").innerHTML = "";
+  const v = $("#view");
+  if (S.wtab === "pipeline") {
+    const runs = w.runs || [];
+    const run = runs.find(r => r.id === S.selRunId) || runs[0];
+    const pipe = S.status.pipe || Object.keys(PIPE_META);
+    const modes = S.status.content_modes || {explain: "Explain-Based (How & Why)", story: "Story-Based (Character Narrative)"};
+    const waitingApp = run && run.asked && !run.approved && !run.done.includes("approval");
+    v.innerHTML = `
+      <div class="card">
+        <div class="row">
+          <input id="ws_topic" placeholder="Optional topic override (or toggle 'Use my script')" style="flex:1;min-width:220px;padding:8px 11px;border:1px solid var(--line-2);border-radius:9px">
+          <select id="ws_mode" style="padding:8px 10px;border-radius:9px;border:1px solid var(--line-2)">${Object.entries(modes).map(([k, l]) => `<option value="${esc(k)}" ${(w.content_mode||"explain")===k?"selected":""}>${esc(l)}</option>`).join("")}</select>
+          <label class="ck"><input type="checkbox" id="ws_use_script">Use my script</label>
+          <label class="ck"><input type="checkbox" id="ws_demo" ${!S.aiBrief?.ready ? "checked" : ""}>Demo mode</label>
+          <button class="btn" data-act="ws_run" data-id="${esc(w.id)}" data-mode="plan">Plan Only</button>
+          <button class="btn primary" data-act="ws_run" data-id="${esc(w.id)}" data-mode="run">${ic("play")}Run Full Pipeline</button>
+          ${runs.length ? `<select id="run_pick" style="padding:7px 10px;border-radius:8px;border:1px solid var(--line-2)">${runs.map(r => `<option value="${esc(r.id)}" ${run && r.id === run.id ? "selected" : ""}>${esc(r.id)} (${esc(r.episode || r.mode)})</option>`).join("")}</select>` : ""}
+        </div>
+        <div id="ws_script_box" hidden style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
+          <textarea id="ws_script" rows="4" placeholder="Paste or write your script here (each sentence or line becomes a matching 2D animated scene)..." style="width:100%;padding:8px 10px;border:1px solid var(--line-2);border-radius:9px;font-size:13px"></textarea>
+          <label class="ck" style="margin-top:6px"><input type="checkbox" id="ws_enhance" checked>Enhance &amp; pace script with AI (keeps your exact plot &amp; facts)</label>
+        </div>
+      </div>
+      ${run ? `
+      <div class="card">
+        <div class="card-head">
+          <div><h2>Pipeline Stages · ${esc(run.episode || run.id)}</h2><p class="sub">${run.topic?.topic ? `Topic: ${esc(run.topic.topic)}` : "Waiting for topic selection"}</p></div>
+          <div class="row">
+            ${run.failed ? `<button class="btn sm primary" data-act="resume_run" data-w="${esc(w.id)}" data-r="${esc(run.id)}">Resume from '${esc(run.failed)}'</button>` : ""}
+            ${waitingApp ? `<button class="btn sm primary" data-act="approve_run" data-w="${esc(w.id)}" data-r="${esc(run.id)}">${ic("check")}Approve &amp; Schedule</button><button class="btn sm" data-act="edit_run" data-w="${esc(w.id)}" data-r="${esc(run.id)}">Request AI Edit</button>` : ""}
+          </div>
+        </div>
+        <div class="pipe-grid">
+          ${pipe.map(st => {
+            const done = (run.done || []).includes(st);
+            const isCur = run.current === st;
+            const isFail = run.failed === st;
+            const isWait = st === "approval" && waitingApp;
+            const cls = isFail ? "fail" : isCur ? "run" : isWait ? "wait" : done ? "done" : "";
+            const badge = isFail ? "FAILED" : isCur ? "RUNNING…" : isWait ? "TAP APPROVE" : done ? "✓ DONE" : "PENDING";
+            const [nm, ds] = PIPE_META[st] || [st, ""];
+            return `<div class="pnode ${cls}"><div class="ptop"><span>${nm}</span><span class="pbadge">${badge}</span></div><div class="pdesc">${ds}</div></div>`;
+          }).join("")}
+        </div>
+      </div>
+      ${run.video_path || run.script ? `
+      <div class="card">
+        <div class="card-head">
+          <div><h2>2D Animation Output &amp; Approval</h2><p class="sub">${esc(run.meta?.title || run.script?.title || "")}</p></div>
+          <div class="row">
+            ${run.script && !run.current ? `<button class="btn sm" data-act="toggle_edit_script" data-r="${esc(run.id)}">${S.editScriptRunId === run.id ? "Close Editor" : "Modify Script"}</button>` : ""}
+            ${run.script && !run.video_path && !run.current && S.editScriptRunId !== run.id ? `<button class="btn sm primary" data-act="render_from_plan" data-w="${esc(w.id)}" data-r="${esc(run.id)}">${ic("play")}Render 2D Video</button>` : ""}
+          </div>
+        </div>
+        <div class="review-split">
+          <div>
+            ${run.video_path ? `<video class="vprev" controls src="/media/${esc(w.id)}/${esc(run.id)}/video.mp4?t=${Math.floor(run.updated_at || run.created)}"></video>` : `<div class="empty"><b>Video not rendered yet</b>${run.script ? "Review or modify the script, then click Render 2D Video." : ""}</div>`}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            ${run.script ? (S.editScriptRunId === run.id ? `
+              <div id="scrEditor" style="display:flex;flex-direction:column;gap:8px;background:var(--bg);padding:12px;border-radius:10px;border:1px solid var(--line-2)">
+                <label class="f" style="font-size:12px">Title<input id="scr_title" value="${esc(run.script.title || "")}"></label>
+                <b style="font-size:12px">Scene Lines (each line = 1 animated 2D scene)</b>
+                <div id="scrLines" style="display:flex;flex-direction:column;gap:6px">
+                  ${run.script.lines.map((l, idx) => `<div class="row scr-row" style="gap:6px;align-items:flex-start">
+                    <span class="pill" style="margin-top:6px;min-width:28px;text-align:center">${idx + 1}</span>
+                    <textarea class="scr-ln" rows="2" style="flex:1;padding:6px 8px;border:1px solid var(--line-2);border-radius:8px;font-size:13px">${esc(l)}</textarea>
+                    <button type="button" class="btn sm" data-act="del_scr_ln" title="Remove scene">×</button>
+                  </div>`).join("")}
+                </div>
+                <div class="row" style="margin-top:4px;justify-content:space-between">
+                  <button type="button" class="btn sm" data-act="add_scr_ln">+ Add Scene Line</button>
+                  <div class="row">
+                    <button type="button" class="btn sm" data-act="save_script" data-w="${esc(w.id)}" data-r="${esc(run.id)}" data-rerender="0">Save Script</button>
+                    <button type="button" class="btn sm primary" data-act="save_script" data-w="${esc(w.id)}" data-r="${esc(run.id)}" data-rerender="1">${ic("play")}Save &amp; Render Video</button>
+                  </div>
+                </div>
+              </div>
+            ` : `<div><b style="font-size:13px">Script (${run.script.lines.length} scenes)</b><ol style="margin:6px 0 0;padding-left:18px;font-size:13px">${run.script.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ol></div>`) : ""}
+            ${run.sheet_path ? `<div><b style="font-size:13px">Frame Check Contact Sheet</b><img class="sheet" style="margin-top:6px" src="/media/${esc(w.id)}/${esc(run.id)}/sheet.jpg?t=${Math.floor(run.updated_at || run.created)}"></div>` : ""}
+          </div>
+        </div>
+      </div>` : ""}
+      <div class="card"><div class="card-head"><h2>Run Log</h2></div><div class="log">${(run.log || []).map(l => `<div><span>${esc(l)}</span></div>`).join("") || "<div>Starting…</div>"}</div></div>
+      ` : `<div class="card"><div class="empty"><b>No runs yet</b>Click "Run Full Pipeline" above to generate your first 2D animated video!</div></div>`}`;
+  } else if (S.wtab === "knowledge") {
+    v.innerHTML = `<div class="card" id="knowBox"><p class="sub">Loading knowledge bank…</p></div>`;
+    loadKnowledge(w.id);
+  } else if (S.wtab === "setup") {
+    const accs = S.accounts || [];
+    v.innerHTML = `<form id="wform" class="card" style="display:flex;flex-direction:column;gap:16px">
+      <h2>Automation &amp; Niche</h2>
+      <div class="fields">
+        <label class="f">Workspace name<input data-k="name" value="${esc(w.name)}"></label>
+        <label class="f">Your channel handle<input data-k="channel_handle" value="${esc(w.channel_handle)}" placeholder="@yourhandle"></label>
+        <label class="f span">Niche description<input data-k="niche" value="${esc(w.niche)}"></label>
+        <label class="f span">Target audience<input data-k="audience" value="${esc(w.audience)}"></label>
+        <label class="f span">Competitor handles for outlier research (comma-separated)<input data-k="research_channels" value="${esc(w.research_channels)}" placeholder="@channel1, @channel2"></label>
+      </div>
+      <h2>2D Animation Engine</h2>
+      <div class="fields">
+        <label class="f">Visual theme<select data-k="style">${Object.entries(S.status.styles || {}).map(([k,l]) => `<option value="${k}" ${w.style===k?"selected":""}>${esc(l)}</option>`).join("")}</select></label>
+        <label class="f">Script &amp; Video Mode<select data-k="content_mode">${Object.entries(S.status.content_modes || {explain:"Explain-Based (How & Why)", story:"Story-Based (Character Narrative)"}).map(([k,l]) => `<option value="${k}" ${(w.content_mode||"explain")===k?"selected":""}>${esc(l)}</option>`).join("")}</select></label>
+        <label class="f">Voiceover (Kokoro TTS)<select data-k="voice">${(S.status.voices || ["am_adam"]).map(vc => `<option value="${esc(vc)}" ${(w.voice||"am_adam")===vc?"selected":""}>${esc(vc)}</option>`).join("")}<option value="sapi" ${w.voice==="sapi"?"selected":""}>Offline Windows SAPI</option></select></label>
+        <label class="f">Resolution<select data-k="quality"><option value="720" ${w.quality===720?"selected":""}>720×1280 (Fast 2D)</option><option value="1080" ${w.quality===1080?"selected":""}>1080×1920 (Full HD)</option></select></label>
+        <label class="f">Target duration (sec)<input type="number" data-k="target_seconds" value="${w.target_seconds}"></label>
+        <label class="f">FPS<input type="number" data-k="fps" value="${w.fps}"></label>
+        <label class="sw span"><input type="checkbox" data-k="rotate_styles" ${w.rotate_styles?"checked":""}><span>Rotate 2D themes automatically<small>Cycles Stick Man, Box World, Neon, and Chapters across videos.</small></span></label>
+      </div>
+      <h2>Daily Schedule &amp; Connected Apps</h2>
+      <div class="fields">
+        <label class="sw"><input type="checkbox" data-k="auto_run" ${w.auto_run?"checked":""}><span>Run automation automatically every day</span></label>
+        <label class="f">Daily run time (IST)<input type="time" data-k="run_time_ist" value="${esc(w.run_time_ist)}"></label>
+        <label class="sw span"><input type="checkbox" data-k="auto_knowledge" ${w.auto_knowledge!==false?"checked":""}><span>Auto-update Knowledge Bank daily<small>Discovers fresh niche outliers, extracts hooks, and learns lessons from post analytics.</small></span></label>
+        <label class="sw span"><input type="checkbox" data-k="require_approval" ${w.require_approval?"checked":""}><span>Require my approval before scheduling upload (GUI + Telegram)</span></label>
+        <div class="f span">Connected Apps to upload to:
+          <div class="row" style="margin-top:4px">${accs.length ? accs.map(a => `<label class="ck"><input type="checkbox" data-wacc value="${esc(a.id)}" ${(w.accounts||[]).includes(a.id)?"checked":""}>${esc(a.label)} · ${esc(a.name)}</label>`).join("") : `<button type="button" class="btn sm" data-act="go" data-v="settings" data-tab="apps">Connect apps in Settings</button>`}</div>
+        </div>
+        <label class="sw span"><input type="checkbox" data-k="autopost" ${w.autopost?"checked":""}><span>Auto-queue approved 2D videos to connected apps</span></label>
+        <label class="f">Preferred post time (IST)<input type="time" data-k="post_time_ist" value="${esc(w.post_time_ist)}"></label>
+        <label class="f">Minutes between uploads<input type="number" data-k="post_gap_min" value="${w.post_gap_min}"></label>
+        <label class="f">Max posts per day<input type="number" data-k="daily_cap" value="${w.daily_cap}"></label>
+        <label class="f">Visibility<select data-k="privacy"><option value="public" ${w.privacy==="public"?"selected":""}>Public</option><option value="unlisted" ${w.privacy==="unlisted"?"selected":""}>Unlisted</option><option value="private" ${w.privacy==="private"?"selected":""}>Private</option></select></label>
+        <label class="f span">Post footer / credit<input data-k="post_footer" value="${esc(w.post_footer)}" placeholder="Animated by AI"></label>
+      </div>
+      <div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:14px">
+        <button type="button" class="btn danger" data-act="del_ws" data-id="${esc(w.id)}">${ic("trash")}Delete workspace</button>
+        <button type="button" class="btn primary" data-act="save_ws" data-id="${esc(w.id)}">${ic("check")}Save workspace settings</button>
+      </div>
+    </form>`;
+  } else {
+    v.innerHTML = `<div class="card"><div class="card-head"><h2>Activity Log</h2></div>
+      ${(w.log || []).length ? `<div class="log">${w.log.map(l => `<div><time>${formatIst(l.t)}</time><span>${esc(l.msg)}</span></div>`).join("")}</div>` : `<p class="help">No activity yet.</p>`}
+    </div>`;
+  }
+}
+
+async function loadKnowledge(wid) {
+  const draftTopic = $("#new_topic")?.value || "";
+  const draftLesson = $("#new_lesson")?.value || "";
+  const k = await api(`/api/workspaces/${wid}/knowledge`);
+  const ws = S.workspaces.find(x => x.id === wid);
+  const box = $("#knowBox");
+  if (!box) return;
+  box.innerHTML = `
+    <div class="card-head">
+      <div><h2>Knowledge Bank (Content Map, Hooks &amp; Lessons)</h2><p class="sub">Auto-updates during pipeline runs &amp; daily analytics (${ws?.auto_knowledge !== false ? "Auto-sync ON" : "Manual"}${ws?.last_knowledge_date ? ` · last synced ${esc(ws.last_knowledge_date)}` : ""}).</p></div>
+      <div class="row">
+        <button class="btn sm primary" data-act="refresh_know" data-w="${esc(wid)}">${ic("bolt")}Auto-Update Knowledge Now</button>
+      </div>
+    </div>
+    <div class="two">
+      <div>
+        <h3 style="font-size:14px;margin-bottom:8px">Content Map (${k.content_map.length})</h3>
+        ${k.content_map.map(m => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="pill ${m.status==="made"?"ok":m.status==="today"?"live":"warn"}">${esc(m.status)}</span><span style="flex:1;font-size:13px">${esc(m.topic)}</span></div>`).join("")}
+        <div class="row" style="margin-top:10px"><input id="new_topic" value="${esc(draftTopic)}" placeholder="Add topic idea…" style="flex:1;padding:7px 10px;border:1px solid var(--line-2);border-radius:8px"><button class="btn sm primary" data-act="add_topic" data-w="${esc(wid)}">Add</button></div>
+      </div>
+      <div>
+        <h3 style="font-size:14px;margin-bottom:8px">Hook Bank (${k.hook_bank.length})</h3>
+        ${k.hook_bank.map(h => `<div style="padding:7px 0;border-bottom:1px solid var(--line);font-size:12.5px"><b>[${esc(h.type || "Hook")}]</b> ${esc(h.hook)}</div>`).join("")}
+        <h3 style="font-size:14px;margin:16px 0 8px">Lessons Learned (${k.lessons.length})</h3>
+        ${k.lessons.length ? k.lessons.map(l => `<div style="padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px">• ${esc(l.lesson)}</div>`).join("") : `<p class="sub">No flop lessons yet — lessons are added automatically from post analytics or below.</p>`}
+        <div class="row" style="margin-top:10px"><input id="new_lesson" value="${esc(draftLesson)}" placeholder="Add script rule / lesson…" style="flex:1;padding:7px 10px;border:1px solid var(--line-2);border-radius:8px"><button class="btn sm" data-act="add_lesson" data-w="${esc(wid)}">Add</button></div>
+      </div>
+    </div>`;
+}
+
+function drawVideos() {
+  $("#heroSlot").innerHTML = "";
+  const vids = S.videos || [];
+  $("#view").innerHTML = vids.length ? `<div class="vgrid">${vids.map(v => `
+    <div class="vcard">
+      <div class="vthumb">
+        ${v.cover_path ? `<img src="/media/${esc(v.workspace)}/${esc(v.id)}/cover.jpg?t=${Math.floor(v.created)}">` : `<span class="sub" style="color:#94A3B8">2D Video</span>`}
+      </div>
+      <div class="vbody">
+        <div class="row"><span class="pill">${esc(v.episode)}</span><span class="pill">${esc(v.style)}</span><span class="sub">${v.duration}s</span></div>
+        <h3>${esc(v.title)}</h3>
+        <span class="sub">${esc(v.workspace_name || v.workspace)}</span>
+        <div class="vacts">
+          <button class="btn sm primary" data-act="play_vid" data-w="${esc(v.workspace)}" data-id="${esc(v.id)}">${ic("play")}Watch</button>
+          <button class="btn sm" data-act="sched_vid" data-w="${esc(v.workspace)}" data-id="${esc(v.id)}">${ic("send")}Schedule / Post</button>
+          <a class="btn sm" href="/media/${esc(v.workspace)}/${esc(v.id)}/video.mp4?download=1">MP4</a>
+          <button class="btn sm danger" data-act="del_vid" data-w="${esc(v.workspace)}" data-id="${esc(v.id)}">${ic("trash")}</button>
+        </div>
+      </div>
+    </div>`).join("")}</div>` : `<div class="card"><div class="empty"><b>No 2D videos rendered yet</b>Go to Home or an Automation workspace and start a run!</div></div>`;
+}
+
+function tokenChart(daily) {
+  const W = 1000, H = 200, pl = 54, pb = 26, pt = 10, n = daily.length || 1, ch = H - pt - pb;
+  const peak = Math.max(1, ...daily.map(d => d.tokens || 0)), top = peak * 1.15, cw = (W - pl) / n, bw = Math.min(14, Math.max(4, cw - 6));
+  const y = v => pt + ch * (1 - v / top);
+  let g = "";
+  for (let i = 0; i <= 3; i++) { const v = Math.round(top * i / 3); g += `<line class="gl" x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${pl-8}" y="${y(v)+4}" text-anchor="end">${v >= 1000 ? (v/1000).toFixed(1)+"k" : v}</text>`; }
+  daily.forEach((d, i) => {
+    const cx = pl + i * cw + cw / 2, lab = new Date(d.day + "T12:00").toLocaleDateString([], {day:"numeric", month:"short"});
+    g += `<g><title>${lab}: ${(d.tokens||0).toLocaleString()} tokens (${d.calls||0} calls)</title><rect class="b1" x="${cx-bw/2}" y="${y(d.tokens||0)}" width="${bw}" height="${Math.max(0, ch*(d.tokens||0)/top)}" rx="3"/></g>`;
+    if ((n - 1 - i) % 5 === 0) g += `<text x="${cx}" y="${H-6}" text-anchor="middle">${i === n-1 ? "Today" : lab}</text>`;
+  });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+
+async function drawUsage() {
+  $("#heroSlot").innerHTML = "";
+  if (!$("#usageLoaded")) $("#view").innerHTML = `<div class="card"><p class="sub">Loading AI usage…</p></div>`;
+  try {
+    const u = await api("/api/usage");
+    $("#view").innerHTML = `
+      <div id="usageLoaded" class="tiles">
+        <div class="tile"><i>${ic("bolt")}</i><b>${u.ready ? esc(u.provider) : "Not set up"}</b><span>${esc(u.model || "AI Provider")}</span></div>
+        <div class="tile"><i>${ic("clock")}</i><b>${u.today_calls}</b><span>Calls today</span></div>
+        <div class="tile"><i>${ic("chart")}</i><b>${u.today_tokens.toLocaleString()}</b><span>Tokens today</span></div>
+        <div class="tile"><i>${ic("film")}</i><b>${u.tokens_total.toLocaleString()}</b><span>Total tokens (${u.calls_total} calls)</span></div>
+      </div>
+      <div class="card"><div class="card-head"><div><h2>Tokens per day</h2><p class="sub">Last 30 days</p></div></div>${tokenChart(u.daily || [])}</div>
+      <div class="two">
+        <div class="card"><div class="card-head"><h2>By Purpose</h2></div><div class="hbar">${(u.by_purpose||[]).map(([p,tok,cnt]) => `<div class="hbar-row"><div class="top"><span>${esc(p)}</span><span>${tok.toLocaleString()} tok · ${cnt}x</span></div><div class="track"><i style="width:${Math.min(100, Math.max(4, tok / Math.max(1, u.tokens_total) * 100))}%"></i></div></div>`).join("") || `<p class="sub">No AI calls yet.</p>`}</div></div>
+        <div class="card"><div class="card-head"><h2>By Workspace</h2></div><div class="hbar">${(u.by_workspace||[]).map(([w,tok,cnt]) => `<div class="hbar-row"><div class="top"><span>${esc(w)}</span><span>${tok.toLocaleString()} tok · ${cnt}x</span></div><div class="track"><i style="width:${Math.min(100, Math.max(4, tok / Math.max(1, u.tokens_total) * 100))}%"></i></div></div>`).join("") || `<p class="sub">No AI calls yet.</p>`}</div></div>
+      </div>
+      <div class="card"><div class="card-head"><div><h2>Recent AI Activity</h2><p class="sub">Latest ${(u.recent||[]).length} AI calls</p></div></div>
+        ${(u.recent||[]).length ? `<div class="scroll"><table><tr><th>When (IST)</th><th>Purpose</th><th>Workspace</th><th>Run</th><th class="num">Tokens</th></tr>
+        ${u.recent.map(r => `<tr><td class="sub">${formatIst(r.t)}</td><td><b>${esc(r.purpose)}</b></td><td>${esc(r.workspace_name || "General")}</td><td class="sub">${esc(r.where || "")}</td><td class="num">${(r.tokens||0).toLocaleString()}</td></tr>`).join("")}</table></div>` : `<p class="help">No AI calls recorded yet.</p>`}
+      </div>`;
+  } catch (err) {
+    $("#view").innerHTML = `<div class="card"><p style="color:var(--bad);font-weight:600">Could not load AI usage: ${esc(err.message)}</p></div>`;
+  }
+}
+
+async function drawSettings() {
+  $("#heroSlot").innerHTML = "";
+  const tabs = [
+    ["ai", "AI Provider", "bolt", "Gemini, OpenAI, Claude, Groq, Ollama, CLI"],
+    ["tts", "Voiceover (TTS)", "play", "Kokoro-82M Neural TTS (am_adam) & API key"],
+    ["apps", "Connected Apps", "plug", "YouTube, Instagram, TikTok, Telegram, Webhooks"],
+    ["prompts", "Agent Prompts", "book", "Customize research, script & 2D scene prompts"],
+    ["storage", "Storage", "folder", "Data folder and disk usage"],
+  ];
+  $("#view").innerHTML = `<div class="set-layout">
+    <nav class="set-nav">${tabs.map(([k,l,i,h]) => `<a href="/app/settings/${k}" class="set-link ${S.stab===k?"on":""}" data-act="settab" data-k="${k}">${ic(i)}<span><b>${l}</b><small>${h}</small></span></a>`).join("")}</nav>
+    <div id="setbody" class="card"><p class="sub">Loading…</p></div>
+  </div>`;
+
+  const body = $("#setbody");
+  if (S.stab === "ai") {
+    const k = S.aiCfg = await api("/api/ai");
+    body.innerHTML = `<h2 style="margin-bottom:6px">AI Provider</h2><p class="help">Used for outlier research, script writing, fact-checking, 2D scene storyboarding, and frame checks.</p>
+      <div class="row" style="margin-bottom:14px">${k.ready ? `<span class="pill ok">${ic("check")}Ready · ${esc(k.label)} (${esc(k.models[0]||"")})</span>` : `<span class="pill warn">Not configured</span>`}</div>
+      <div class="fields">
+        <label class="f">AI Service<select id="ai_provider">${k.providers.map(p => `<option value="${p.id}" ${p.id===k.provider?"selected":""}>${esc(p.label)}</option>`).join("")}</select></label>
+        <label class="f">API Key<input id="ai_key" type="password" placeholder="${k.has_key ? "Saved (ends in " + esc(k.key_hint) + ")" : "Paste your key (not needed for Ollama/CLI)"}"></label>
+        <label class="f">Model ID(s)<div class="row"><input id="ai_model" list="ai_models" value="${esc(k.models.join(", "))}" style="flex:1"><button type="button" class="btn sm" data-act="ai_models">Find models</button></div><datalist id="ai_models"></datalist></label>
+        <label class="f" id="ai_base_wrap" ${["custom","ollama"].includes(k.provider) ? "" : "hidden"}>Custom Base URL (for Custom/Ollama)<input id="ai_base" value="${esc(k.base_url || "")}" placeholder="http://127.0.0.1:11434/v1"></label>
+      </div>
+      <div class="row" style="margin-top:16px"><button class="btn primary" data-act="ai_save">Save &amp; Test AI</button><button class="btn" data-act="ai_test">Test Connection</button></div>`;
+  } else if (S.stab === "tts") {
+    const t = await api("/api/tts");
+    body.innerHTML = `<h2 style="margin-bottom:6px">Voiceover (Kokoro-82M Neural TTS)</h2><p class="help">Self-hosted pure-CPU neural TTS endpoint for 2D animation voiceovers (falls back to Windows SAPI if offline).</p>
+      <div class="row" style="margin-bottom:14px">${t.ready ? `<span class="pill ok">${ic("check")}Ready · ${esc(t.voice)} (${esc(t.url)})</span>` : `<span class="pill warn">Not configured</span>`}</div>
+      <div class="fields">
+        <label class="sw span"><input type="checkbox" id="tts_en" ${t.enabled?"checked":""}><span>Enable Neural TTS Space voiceover</span></label>
+        <label class="f span">Gradio Space URL<input id="tts_url" value="${esc(t.url)}"></label>
+        <label class="f">API Key<input id="tts_key" type="password" placeholder="${t.has_key ? "Saved (ends in " + esc(t.key_hint) + ")" : "tts_live_..."}"></label>
+        <label class="f">Default Voice<select id="tts_voice">${(t.voices || ["am_adam"]).map(vc => `<option value="${esc(vc)}" ${vc===t.voice?"selected":""}>${esc(vc)}</option>`).join("")}</select></label>
+        <label class="f">Speech Speed (0.5 - 2.0)<input id="tts_speed" type="number" step="0.05" min="0.5" max="2.0" value="${t.speed}"></label>
+        <label class="f">Language<select id="tts_lang"><option value="auto" ${t.lang==="auto"?"selected":""}>Auto</option><option value="en-us" ${t.lang==="en-us"?"selected":""}>English (US)</option><option value="en-gb" ${t.lang==="en-gb"?"selected":""}>English (UK)</option></select></label>
+      </div>
+      <div class="row" style="margin-top:16px"><button class="btn primary" data-act="tts_save">Save &amp; Test Voice</button><button class="btn" data-act="tts_test">Test Voice</button></div>`;
+  } else if (S.stab === "apps") {
+    const [apps, alerts] = await Promise.all([api("/api/apps"), api("/api/alerts")]);
+    const conn = S.accounts || [];
+    const mine = pf => conn.filter(a => a.platform === pf);
+    const card = (pf, name, color, desc) => {
+      const st = apps[pf], accs = mine(pf), open = S.setupOpen === pf;
+      return `<div class="appcard">
+        <span class="applogo" style="background:${color}">${name[0]}</span>
+        <div class="apptx"><b>${name}</b><span>${desc}</span>
+          ${accs.length ? `<div class="applist">${accs.map(a => `<div><span class="pill ok">Connected</span><b>${esc(a.name)}</b><button class="btn sm ghost" data-act="acc_del" data-id="${esc(a.id)}">Disconnect</button></div>`).join("")}</div>` : ""}
+        </div>
+        <div class="row">
+          ${st?.ready ? `<a class="btn sm primary" href="/oauth/${pf}/start">${ic("plus")}Connect</a>` : ""}
+          <button class="btn sm" data-act="app_setup" data-p="${pf}">${st?.ready ? "App Keys" : "Set up"}</button>
+        </div>
+        ${open ? `<div class="appsetup">
+          <div class="copyrow"><span>Redirect URI:</span><code>${esc(st.redirect)}</code><button class="btn sm" data-act="copy" data-t="${esc(st.redirect)}">Copy</button></div>
+          <div class="fields"><label class="f">${esc(st.id_label)}<input id="app_id" placeholder="${st.ready ? "Saved: " + esc(st.id_hint) : ""}"></label><label class="f">${esc(st.secret_label)}<input id="app_secret" type="password"></label></div>
+          <div class="row"><button class="btn sm primary" data-act="app_save" data-p="${pf}">Save Credentials</button><button class="btn sm ghost" data-act="app_setup" data-p="">Close</button></div>
+        </div>` : ""}
+      </div>`;
+    };
+    const webhooks = mine("webhook");
+    body.innerHTML = `<h2 style="margin-bottom:6px">Connected Social Apps</h2><p class="help">Connect YouTube, Instagram, or TikTok to publish &amp; reschedule 2D animations directly.</p>
+      ${card("youtube", "YouTube", "#FF0000", "Upload 2D Shorts, set thumbnails & track views.")}
+      ${card("instagram", "Instagram", "#E1306C", "Publish 2D animations as Instagram Reels.")}
+      ${card("tiktok", "TikTok", "#111827", "Direct post 2D animations to TikTok.")}
+      <h2 style="margin:18px 0 6px">Custom Apps &amp; Webhooks (n8n, Make, Zapier, REST)</h2>
+      <p class="help">Connect any external app or workflow webhook. When a 2D video is published to it, STW 2D Studio sends JSON + a signed MP4 URL.</p>
+      ${webhooks.map(w => `<div class="appcard"><span class="applogo" style="background:var(--brand)">W</span><div class="apptx"><b>${esc(w.name)}</b><span>${esc(w.detail)}</span></div><button class="btn sm danger" data-act="acc_del" data-id="${esc(w.id)}">Remove</button></div>`).join("")}
+      <div class="fields" style="padding:14px;background:var(--muted);border-radius:12px;margin-bottom:18px">
+        <label class="f">App / Connection Name<input id="wh_name" placeholder="e.g. My n8n Reel Publisher"></label>
+        <label class="f">App Type<select id="wh_kind"><option>n8n</option><option>Make</option><option>Zapier</option><option>Custom Webhook</option></select></label>
+        <label class="f span">Webhook Endpoint URL<input id="wh_url" placeholder="https://your-n8n.example.com/webhook/..."></label>
+        <label class="f">Optional Auth Header Name<input id="wh_hname" placeholder="Authorization"></label>
+        <label class="f">Optional Auth Header Value<input id="wh_hval" type="password" placeholder="Bearer ..."></label>
+        <div class="f span"><button class="btn primary" data-act="wh_add" style="width:fit-content">${ic("plus")}Connect Webhook App</button></div>
+      </div>
+      <h2 style="margin:18px 0 6px">Phone Approval &amp; Alerts (Telegram + Discord)</h2>
+      <p class="help">Receive 2D video previews on Telegram with Approve / Edit buttons, or get status alerts on Discord.</p>
+      <div class="fields">
+        <label class="f">Telegram Bot Token<input id="al_tg_tok" type="password" placeholder="${alerts.telegram_token ? "Saved (leave blank to keep)" : "123456:ABC..."}"></label>
+        <label class="f">Telegram Chat ID<div class="row"><input id="al_tg_chat" value="${esc(alerts.telegram_chat || "")}" style="flex:1"><button class="btn sm" data-act="tg_detect">Detect ID</button></div></label>
+        <label class="f span">Discord Webhook URL<input id="al_dc" type="password" placeholder="${alerts.discord_webhook ? "Saved (leave blank to keep)" : "https://discord.com/api/webhooks/..."}"></label>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="btn primary" data-act="al_save">Save Alerts</button><button class="btn" data-act="al_test">Send Test Alert</button></div>`;
+  } else if (S.stab === "prompts") {
+    const pr = await api("/api/prompts");
+    body.innerHTML = `<h2 style="margin-bottom:6px">AI Agent Prompts</h2><p class="help">Customize the exact instructions used by each AI automation stage.</p>
+      ${Object.entries(pr).map(([k, txt]) => `<div style="margin-bottom:16px;border-bottom:1px solid var(--line);padding-bottom:14px">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px"><b>${esc(k.toUpperCase())}</b>
+          <div class="row"><button class="btn sm" data-act="pr_reset" data-k="${esc(k)}">Reset</button><button class="btn sm primary" data-act="pr_save" data-k="${esc(k)}">Save</button></div>
+        </div>
+        <textarea id="pr_${esc(k)}" rows="5" style="width:100%;font-family:monospace;font-size:12px;padding:8px;border:1px solid var(--line-2);border-radius:8px">${esc(txt)}</textarea>
+      </div>`).join("")}`;
+  } else if (S.stab === "storage") {
+    const st = await api("/api/storage");
+    body.innerHTML = `<h2 style="margin-bottom:6px">Storage</h2><p class="help">All workspaces, 2D animation renders, prompts, and connected app tokens live here:</p>
+      <div class="copyrow" style="margin-bottom:14px"><code>${esc(st.path)}</code><button class="btn sm" data-act="stor_open">${ic("folder")}Open folder</button></div>
+      <p class="sub">Studio uses <b>${st.used_gb} GB</b> · <b>${st.free_gb} GB</b> free of ${st.total_gb} GB on ${esc(st.drive)}</p>`;
+  }
+}
+
+async function drawServer() {
+  $("#heroSlot").innerHTML = "";
+  if (!$("#serverLoaded")) $("#view").innerHTML = `<div class="card"><p class="sub">Reading server hardware…</p></div>`;
+  try {
+    const s = await api("/api/server-info");
+    const gpus = s.gpus || [];
+    const liveGpus = gpus.filter(g => g.utilization_pct != null);
+    const g0 = liveGpus.reduce((best, g) => (!best || g.utilization_pct > best.utilization_pct) ? g : best, null) || gpus[0];
+    const st = $("#svSideTxt"), sg = $("#svSideGpu");
+    if (st) st.textContent = `CPU ${s.cpu.usage_pct}% · RAM ${s.ram.percent}%`;
+    if (sg) {
+      if (g0 && g0.utilization_pct != null) { sg.hidden = false; sg.textContent = `GPU ${g0.utilization_pct}%`; }
+      else sg.hidden = true;
+    }
+    const up = s.uptime_sec || 0;
+    const upStr = up >= 3600 ? `${Math.floor(up/3600)}h ${Math.floor((up%3600)/60)}m` : `${Math.floor(up/60)}m ${up%60}s`;
+    const bar = (pct, col = "var(--brand)") => `<div class="track" style="height:10px;margin-top:6px"><i style="width:${Math.min(100, Math.max(2, pct || 0))}%;background:${col}"></i></div>`;
+    $("#view").innerHTML = `
+      <div id="serverLoaded" class="tiles">
+        <div class="tile"><i>${ic("server")}</i><b>${s.cpu.usage_pct}%</b><span>CPU Usage · ${s.cpu.cores} logical cores</span></div>
+        <div class="tile"><i>${ic("bolt")}</i><b>${s.ram.used_gb} / ${s.ram.total_gb} GB</b><span>RAM Used · ${s.ram.available_gb} GB available (${s.ram.percent}%)</span></div>
+        <div class="tile"><i>${ic("film")}</i><b>${g0 ? (g0.utilization_pct != null ? g0.utilization_pct + "%" : "Detected") : "None"}</b><span>${g0 ? esc(g0.name) + (gpus.length > 1 ? ` (+${gpus.length - 1} more)` : "") : "No dedicated GPU (CPU mode)"}</span></div>
+        <div class="tile"><i>${ic("folder")}</i><b>${s.storage.free_gb} GB</b><span>Free of ${s.storage.total_gb} GB on ${esc(s.storage.drive)}</span></div>
+      </div>
+      <div class="two">
+        <div class="card">
+          <div class="card-head"><div><h2>CPU</h2><p class="sub">${esc(s.cpu.name)}</p></div><span class="pill live">${s.cpu.usage_pct}%</span></div>
+          <div class="hbar-row"><div class="top"><span>Utilization (${s.cpu.cores} cores)</span><b>${s.cpu.usage_pct}%</b></div>${bar(s.cpu.usage_pct)}</div>
+          <div class="row" style="margin-top:14px;font-size:12.5px;color:var(--dim)"><span>OS: <b>${esc(s.os)}</b></span><span>Python: <b>${esc(s.python)}</b></span><span>Uptime: <b>${upStr}</b></span></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h2>Memory (RAM)</h2><p class="sub">${s.ram.available_gb} GB available out of ${s.ram.total_gb} GB</p></div><span class="pill ${s.ram.percent>85?"bad":"ok"}">${s.ram.percent}% used</span></div>
+          <div class="hbar-row"><div class="top"><span>Used: ${s.ram.used_gb} GB</span><b>Available: ${s.ram.available_gb} GB</b></div>${bar(s.ram.percent, s.ram.percent>85?"var(--bad)":"var(--good)")}</div>
+          <div class="row" style="margin-top:14px;font-size:12.5px;color:var(--dim)"><span>Total RAM: <b>${s.ram.total_gb} GB</b></span><span>Process PID: <b>${s.pid}</b></span></div>
+        </div>
+      </div>
+      <div class="two">
+        <div class="card">
+          <div class="card-head"><div><h2>GPU ${gpus.length ? `(${gpus.length})` : ""}</h2><p class="sub">${gpus.length ? "Graphics &amp; VRAM metrics" : "Running in pure CPU mode"}</p></div></div>
+          ${gpus.length ? gpus.map(g => `<div style="padding:8px 0;border-bottom:1px solid var(--line)">
+            <div class="row" style="justify-content:space-between"><b>${esc(g.name)}</b><span class="row" style="gap:6px">${g.utilization_pct != null ? `<span class="pill live">${g.utilization_pct}%</span>` : ""}${g.temp_c != null ? `<span class="pill">${g.temp_c}°C</span>` : ""}</span></div>
+            ${g.utilization_pct != null ? `<div style="margin-top:8px"><div class="top" style="display:flex;justify-content:space-between;font-size:12px"><span>GPU Usage</span><b>${g.utilization_pct}%</b></div>${bar(g.utilization_pct)}</div>` : ""}
+            ${g.vram_total_gb != null ? `<div style="margin-top:8px"><div class="top" style="display:flex;justify-content:space-between;font-size:12px"><span>VRAM ${g.vram_used_gb != null ? `${g.vram_used_gb} / ${g.vram_total_gb} GB` : `Total ${g.vram_total_gb} GB`}</span><b>${g.vram_pct != null ? g.vram_pct + "%" : ""}</b></div>${g.vram_pct != null ? bar(g.vram_pct, "var(--warn)") : ""}</div>` : ""}
+          </div>`).join("") : `<p class="help">No dedicated GPU with live telemetry detected. 2D rendering uses CPU + FFmpeg.</p>`}
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h2>Storage</h2><p class="sub">${esc(s.storage.path)}</p></div><button class="btn sm" data-act="stor_open">${ic("folder")}Open folder</button></div>
+          <div class="hbar-row"><div class="top"><span>Drive Used: ${s.storage.used_gb} GB / ${s.storage.total_gb} GB</span><b>${s.storage.free_gb} GB free</b></div>${bar(s.storage.percent)}</div>
+          <div class="row" style="margin-top:14px;font-size:12.5px;color:var(--dim)">
+            <span>Studio Data: <b>${s.storage.studio_gb} GB</b></span>
+            <span>FFmpeg: <b style="color:${s.ffmpeg?"var(--good)":"var(--bad)"}">${s.ffmpeg?"Ready":"Missing"}</b></span>
+            <span>TTS: <b>${s.tts_ready ? esc(s.tts_voice) : "Offline SAPI"}</b></span>
+          </div>
+        </div>
+      </div>`;
+  } catch (err) {
+    $("#view").innerHTML = `<div class="card"><p style="color:var(--bad)">Could not load server info: ${esc(err.message)}</p></div>`;
+  }
+}
+
+function render() {
+  drawShell();
+  const w = curWs();
+  if (S.view === "overview") drawOverview();
+  else if (w) drawWorkspace(w);
+  else if (S.view === "videos") drawVideos();
+  else if (S.view === "usage") drawUsage();
+  else if (S.view === "server") drawServer();
+  else if (S.view === "settings") drawSettings();
+}
+
+async function sync(force = false) {
+  try {
+    const d = await api(`/api/sync?v=${force ? -1 : S.v}`);
+    if (d.server) {
+      S.serverBrief = d.server;
+      const st = $("#svSideTxt"), sg = $("#svSideGpu");
+      if (st) st.textContent = `CPU ${d.server.cpu_pct}% · RAM ${d.server.ram_pct}%`;
+      if (sg) {
+        if (d.server.gpu_pct != null) { sg.hidden = false; sg.textContent = `GPU ${d.server.gpu_pct}%`; }
+        else sg.hidden = true;
+      }
+    }
+    if (!d.changed) {
+      if (S.view === "server") drawServer();
+      return;
+    }
+    S.v = d.v;
+    S.workspaces = d.workspaces || [];
+    S.videos = d.videos || [];
+    S.accounts = d.accounts || [];
+    S.aiBrief = d.ai || {};
+    S.unread = d.unread || 0;
+    S.overview = d.overview || null;
+    if (document.activeElement?.closest("#scrEditor, .composer, #ws_script_box")) return;
+    render();
+  } catch {}
+}
+
+document.addEventListener("change", e => {
+  if (e.target.id === "run_pick") { S.selRunId = e.target.value; render(); }
+  if (e.target.id === "hero_use_script") {
+    const bx = $("#hero_script_box");
+    if (bx) { bx.hidden = !e.target.checked; if (e.target.checked) $("#hero_script")?.focus(); }
+  }
+  if (e.target.id === "ws_use_script") {
+    const bx = $("#ws_script_box");
+    if (bx) { bx.hidden = !e.target.checked; if (e.target.checked) $("#ws_script")?.focus(); }
+  }
+  if (e.target.id === "hero_ws") {
+    const ws = S.workspaces.find(w => w.id === e.target.value);
+    if (ws && $("#hero_mode")) $("#hero_mode").value = ws.content_mode || "explain";
+  }
+  if (e.target.closest("#wform") && e.target.dataset.k === "style") {
+    const rot = $("#wform input[data-k='rotate_styles']");
+    if (rot && rot.checked) rot.checked = false;
+  }
+  if (e.target.id === "ai_provider") {
+    const pv = S.aiCfg?.providers?.find(p => p.id === e.target.value);
+    if (pv) {
+      const bw = $("#ai_base_wrap"), bi = $("#ai_base"), mi = $("#ai_model");
+      if (bw) bw.hidden = !["custom", "ollama"].includes(pv.id);
+      if (bi) bi.value = pv.id === "ollama" ? (pv.address || "http://127.0.0.1:11434/v1") : "";
+      if (mi && pv.example) mi.value = pv.example;
+    }
+  }
+});
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]");
+  if (!b) return;
+  const a = b.dataset.act;
+  try {
+    if (a === "go") { go(b.dataset.v, b.dataset.tab); }
+    else if (a === "wtab") { S.wtab = b.dataset.t; render(); }
+    else if (a === "settab") { e.preventDefault(); S.stab = b.dataset.k; render(); }
+    else if (a === "new_ws") {
+      const nm = await askPromptInput("New Automation Workspace", "Name your 2D animation channel/automation:", "e.g. Tech Explained 2D", "Create");
+      if (nm) { const w = await send("/api/workspaces", {name: nm}); await sync(true); go("w:" + w.id, "setup"); toast("Workspace created", "ok"); }
+    }
+    else if (a === "hero_run") {
+      const wid = $("#hero_ws")?.value;
+      if (!wid) return toast("Create an automation workspace first", "bad");
+      const topic = $("#hero_topic")?.value || "", demo = !!$("#hero_demo")?.checked, content_mode = $("#hero_mode")?.value || "";
+      const useScr = !!$("#hero_use_script")?.checked;
+      const custom_script = useScr ? ($("#hero_script")?.value || "").trim() : "";
+      const enhance_script = $("#hero_enhance") ? !!$("#hero_enhance").checked : true;
+      if (useScr && !custom_script) return toast("Paste your script first or uncheck 'Use my script'", "bad");
+      await send(`/api/workspaces/${wid}/runs`, {mode: b.dataset.mode, custom_topic: topic, demo, content_mode, custom_script, enhance_script});
+      toast("Automation started!", "ok"); await sync(true); go("w:" + wid, "pipeline");
+    }
+    else if (a === "ws_run" || a === "run_ws") {
+      const wid = b.dataset.id, topic = $("#ws_topic")?.value || "", demo = $("#ws_demo") ? !!$("#ws_demo").checked : !S.aiBrief?.ready, content_mode = $("#ws_mode")?.value || "";
+      const useScr = !!$("#ws_use_script")?.checked;
+      const custom_script = useScr ? ($("#ws_script")?.value || "").trim() : "";
+      const enhance_script = $("#ws_enhance") ? !!$("#ws_enhance").checked : true;
+      if (useScr && !custom_script) return toast("Paste your script first or uncheck 'Use my script'", "bad");
+      await send(`/api/workspaces/${wid}/runs`, {mode: b.dataset.mode || "run", custom_topic: topic, demo, content_mode, custom_script, enhance_script});
+      toast("Pipeline started", "ok"); await sync(true);
+    }
+    else if (a === "approve_run") {
+      await send(`/api/workspaces/${b.dataset.w}/runs/${b.dataset.r}/approve`);
+      toast("Approved! Queued for upload.", "ok"); await sync(true);
+    }
+    else if (a === "edit_run") {
+      const note = await askPromptInput("Request AI Edit", "Describe what to change in the script or 2D animation:", "Make the hook punchier and shorten line 3", "Apply & Re-render");
+      if (note) { await send(`/api/workspaces/${b.dataset.w}/runs/${b.dataset.r}/edit`, {note}); toast("Applying AI edit & re-rendering…", "ok"); await sync(true); }
+    }
+    else if (a === "toggle_edit_script") {
+      S.editScriptRunId = (S.editScriptRunId === b.dataset.r) ? null : b.dataset.r;
+      render();
+    }
+    else if (a === "add_scr_ln") {
+      const box = $("#scrLines");
+      if (box) {
+        const idx = box.querySelectorAll(".scr-row").length + 1;
+        const row = document.createElement("div");
+        row.className = "row scr-row"; row.style.cssText = "gap:6px;align-items:flex-start";
+        row.innerHTML = `<span class="pill" style="margin-top:6px;min-width:28px;text-align:center">${idx}</span><textarea class="scr-ln" rows="2" style="flex:1;padding:6px 8px;border:1px solid var(--line-2);border-radius:8px;font-size:13px" placeholder="New spoken scene line..."></textarea><button type="button" class="btn sm" data-act="del_scr_ln" title="Remove scene">×</button>`;
+        box.appendChild(row);
+        row.querySelector("textarea")?.focus();
+      }
+    }
+    else if (a === "del_scr_ln") {
+      const box = $("#scrLines");
+      if (box && box.querySelectorAll(".scr-row").length <= 2) return toast("Keep at least 2 scene lines", "bad");
+      b.closest(".scr-row")?.remove();
+      box?.querySelectorAll(".scr-row .pill").forEach((el, i) => { el.textContent = String(i + 1); });
+    }
+    else if (a === "save_script") {
+      const title = ($("#scr_title")?.value || "").trim();
+      const lines = $$("#scrLines .scr-ln").map(el => el.value.trim()).filter(Boolean);
+      if (lines.length < 2) return toast("Script needs at least 2 non-empty lines", "bad");
+      const rerender = b.dataset.rerender === "1";
+      await send(`/api/workspaces/${b.dataset.w}/runs/${b.dataset.r}/script`, {title, lines, rerender}, "PUT");
+      S.editScriptRunId = null;
+      toast(rerender ? "Script updated! Re-rendering 2D video…" : "Script saved!", "ok");
+      await sync(true);
+    }
+    else if (a === "render_from_plan") {
+      await send(`/api/workspaces/${b.dataset.w}/runs/${b.dataset.r}/script`, {title: "", lines: (curWs()?.runs?.find(x => x.id === b.dataset.r)?.script?.lines || []), rerender: true}, "PUT");
+      toast("Rendering 2D animation from script…", "ok"); await sync(true);
+    }
+    else if (a === "resume_run") {
+      await send(`/api/workspaces/${b.dataset.w}/runs/${b.dataset.r}/resume`);
+      toast("Resuming pipeline…", "ok"); await sync(true);
+    }
+    else if (a === "save_ws") {
+      const body = {};
+      $$("#wform [data-k]").forEach(el => { body[el.dataset.k] = el.type === "checkbox" ? el.checked : el.value; });
+      body.accounts = $$("#wform [data-wacc]:checked").map(el => el.value);
+      await send(`/api/workspaces/${b.dataset.id}`, body, "PUT");
+      toast("Workspace settings saved", "ok"); await sync(true);
+    }
+    else if (a === "del_ws") {
+      if (confirm("Delete this automation workspace and its videos?")) { await api(`/api/workspaces/${b.dataset.id}`, {method:"DELETE"}); toast("Deleted", "ok"); await sync(true); go("overview"); }
+    }
+    else if (a === "add_topic") {
+      const t = ($("#new_topic")?.value || "").trim();
+      if (!t) return;
+      const k = await api(`/api/workspaces/${b.dataset.w}/knowledge`);
+      k.content_map.unshift({topic: t, status: "proven", proof: "Added by you"});
+      await send(`/api/workspaces/${b.dataset.w}/knowledge`, k, "PUT");
+      $("#new_topic").value = "";
+      toast("Topic added", "ok"); loadKnowledge(b.dataset.w);
+    }
+    else if (a === "add_lesson") {
+      const l = ($("#new_lesson")?.value || "").trim();
+      if (!l) return;
+      const k = await api(`/api/workspaces/${b.dataset.w}/knowledge`);
+      k.lessons.unshift({lesson: l});
+      await send(`/api/workspaces/${b.dataset.w}/knowledge`, k, "PUT");
+      $("#new_lesson").value = "";
+      toast("Lesson added", "ok"); loadKnowledge(b.dataset.w);
+    }
+    else if (a === "refresh_know") {
+      b.disabled = true; const was = b.innerHTML; b.textContent = "Updating…";
+      try {
+        const res = await send(`/api/workspaces/${b.dataset.w}/knowledge/refresh`, {demo: !S.aiBrief?.ready});
+        toast(`Knowledge updated: +${res.added_topics} topics, +${res.added_hooks} hooks`, "ok");
+        await sync(true); loadKnowledge(b.dataset.w);
+      } finally { b.disabled = false; b.innerHTML = was; }
+    }
+    else if (a === "preschedule") {
+      const cur = Number(b.dataset.due || 0);
+      const def = getIstParts(cur > Date.now()/1000 ? cur : Date.now()/1000 + 3600);
+      const dueAt = await askReschedule(def.date, def.time);
+      if (dueAt) { await send(`/api/posts/${b.dataset.id}/reschedule`, {due_at: dueAt}); toast(`Rescheduled to ${formatIst(dueAt)}`, "ok"); await sync(true); }
+    }
+    else if (a === "pcancel") { await send(`/api/posts/${b.dataset.id}/cancel`); toast("Post cancelled", "ok"); await sync(true); }
+    else if (a === "pretry") { await send(`/api/posts/${b.dataset.id}/retry`); toast("Re-queued post", "ok"); await sync(true); }
+    else if (a === "pause") { await send("/api/pause", {paused: !S.overview?.paused}); await sync(true); }
+    else if (a === "play_vid") {
+      const d = $("#formdlg");
+      d.innerHTML = `<div class="dlg"><h2>2D Animation Preview</h2><video class="vprev" controls autoplay src="/media/${esc(b.dataset.w)}/${esc(b.dataset.id)}/video.mp4"></video><div class="dlg-foot"><button class="btn" onclick="this.closest('dialog').close()">Close</button></div></div>`;
+      d.showModal();
+    }
+    else if (a === "sched_vid") {
+      if (!S.accounts.length) { toast("Connect an app in Settings -> Connected Apps first", "bad"); return; }
+      const def = getIstParts(Date.now()/1000 + 3600);
+      const d = $("#formdlg");
+      d.innerHTML = `<form method="dialog" class="dlg">
+        <h2>Schedule or Post 2D Video</h2>
+        <div class="row">${S.accounts.map(ac => `<label class="ck"><input type="checkbox" name="sacc" value="${esc(ac.id)}" checked>${esc(ac.label)} · ${esc(ac.name)}</label>`).join("")}</div>
+        <div class="two"><label class="f">Date (IST)<input type="date" id="sv_d" value="${def.date}"></label><label class="f">Time (IST)<input type="time" id="sv_t" value="${def.time}"></label></div>
+        <div class="dlg-foot"><button class="btn" value="no">Cancel</button><button class="btn" value="now">Post Now</button><button class="btn primary" value="sched">Schedule (IST)</button></div>
+      </form>`;
+      d.onclose = async () => {
+        if (d.returnValue === "no") return;
+        const accs = $$("[name=sacc]:checked", d).map(x => x.value);
+        if (!accs.length) return toast("Select at least one app", "bad");
+        if (d.returnValue === "now") {
+          await send("/api/posts", {workspace: b.dataset.w, video_id: b.dataset.id, accounts: accs, now: true});
+          toast("Uploading now!", "ok");
+        } else {
+          const ts = Date.parse(`${$("#sv_d").value}T${$("#sv_t").value}:00+05:30`) / 1000;
+          await send("/api/posts", {workspace: b.dataset.w, video_id: b.dataset.id, accounts: accs, due_at: ts});
+          toast("Scheduled!", "ok");
+        }
+        await sync(true);
+      };
+      d.returnValue = "no"; d.showModal();
+    }
+    else if (a === "del_vid") { if (confirm("Delete this rendered video?")) { await api(`/api/videos/${b.dataset.w}/${b.dataset.id}`, {method:"DELETE"}); toast("Deleted", "ok"); await sync(true); } }
+    else if (a === "ai_save") {
+      await send("/api/ai", {provider:$("#ai_provider").value, key:$("#ai_key").value, models:$("#ai_model").value, base_url:$("#ai_base").value}, "PUT");
+      const t = await send("/api/ai/test");
+      toast(`Connected to ${t.provider} (${t.model})`, "ok"); await sync(true); drawSettings();
+    }
+    else if (a === "ai_test") { const t = await send("/api/ai/test"); toast(`AI OK: ${t.provider}`, "ok"); }
+    else if (a === "ai_models") {
+      const r = await send("/api/ai/models", {provider:$("#ai_provider").value, key:$("#ai_key").value, base_url:$("#ai_base").value});
+      $("#ai_models").innerHTML = r.models.map(m => `<option value="${esc(m)}">`).join("");
+      toast(`Found ${r.models.length} models`, "ok");
+    }
+    else if (a === "tts_save") {
+      await send("/api/tts", {enabled:$("#tts_en").checked, url:$("#tts_url").value, api_key:$("#tts_key").value, voice:$("#tts_voice").value, speed:Number($("#tts_speed").value||1.0), lang:$("#tts_lang").value}, "PUT");
+      const r = await send("/api/tts/test");
+      toast(`TTS Ready (${r.voice})`, "ok"); drawSettings();
+    }
+    else if (a === "tts_test") { const r = await send("/api/tts/test"); toast(`TTS OK (${r.voice})`, "ok"); }
+    else if (a === "app_setup") { S.setupOpen = S.setupOpen === b.dataset.p ? null : b.dataset.p; drawSettings(); }
+    else if (a === "app_save") { await send("/api/apps", {platform:b.dataset.p, client_id:$("#app_id").value, client_secret:$("#app_secret").value}, "PUT"); S.setupOpen = null; toast("App credentials saved", "ok"); await sync(true); drawSettings(); }
+    else if (a === "acc_del") { await api(`/api/accounts/${b.dataset.id}`, {method:"DELETE"}); toast("Disconnected", "ok"); await sync(true); drawSettings(); }
+    else if (a === "wh_add") {
+      await send("/api/webhooks", {name:$("#wh_name").value, app_kind:$("#wh_kind").value, url:$("#wh_url").value, header_name:$("#wh_hname").value, header_value:$("#wh_hval").value});
+      toast("Webhook app connected!", "ok"); await sync(true); drawSettings();
+    }
+    else if (a === "tg_detect") { const r = await send("/api/alerts/telegram-id", {token:$("#al_tg_tok").value}); $("#al_tg_chat").value = r.chat_id; toast("Detected Chat ID!", "ok"); }
+    else if (a === "al_save") { await send("/api/alerts", {telegram_token:$("#al_tg_tok").value, telegram_chat:$("#al_tg_chat").value, discord_webhook:$("#al_dc").value}, "PUT"); toast("Alerts saved", "ok"); }
+    else if (a === "al_test") { await send("/api/alerts/test"); toast("Test alert sent!", "ok"); }
+    else if (a === "pr_save") { await send(`/api/prompts/${b.dataset.k}`, {content:$("#pr_" + b.dataset.k).value}, "PUT"); toast("Prompt saved", "ok"); }
+    else if (a === "pr_reset") { const r = await api(`/api/prompts/${b.dataset.k}`, {method:"DELETE"}); $("#pr_" + b.dataset.k).value = r.content; toast("Prompt reset", "ok"); }
+    else if (a === "stor_open") { await send("/api/storage/open"); }
+    else if (a === "refresh_server") { await drawServer(); toast("Refreshed", "ok"); }
+    else if (a === "copy") { navigator.clipboard?.writeText(b.dataset.t); toast("Copied", "ok"); }
+    else if (a === "bell") {
+      const p = $("#bellpop");
+      if (!p.hidden) { p.hidden = true; return; }
+      const n = await api("/api/notifications");
+      await send("/api/notifications/read"); S.unread = 0; drawShell();
+      p.innerHTML = `<b style="font-size:13px">Notifications</b><div style="margin-top:8px;max-height:260px;overflow:auto">${(n.items||[]).map(x => `<div style="padding:6px 0;border-bottom:1px solid var(--line);font-size:12px">${esc(x.title)}</div>`).join("") || "<span class='sub'>All caught up</span>"}</div>`;
+      const r = b.getBoundingClientRect();
+      p.style.left = Math.min(innerWidth - 330, r.left) + "px";
+      p.style.bottom = (innerHeight - r.top + 8) + "px";
+      p.hidden = false;
+    }
+  } catch (err) { toast(err.message || "Error", "bad"); }
+});
+
+(async () => {
+  S.status = await api("/api/status").catch(() => ({}));
+  const q = new URLSearchParams(location.search);
+  if (q.get("connected")) { S.view = "settings"; S.stab = "apps"; toast(`Connected ${q.get("connected")} (${q.get("name") || ""})`, "ok"); history.replaceState({}, "", "/app/settings/apps"); }
+  if (q.get("connect_error")) { S.view = "settings"; S.stab = "apps"; toast(q.get("connect_error"), "bad"); history.replaceState({}, "", "/app/settings/apps"); }
+  await sync(true);
+  setInterval(() => sync(false), 2000);
+})();
+</script>
+</body>
+</html>
