@@ -878,6 +878,33 @@ def _draw_dusk_topic_panel(draw: ImageDraw.ImageDraw, W: int, H: int, s: float, 
         ki = min(len(pts) - 1, max(1, int((0.3 + 0.65 * min(1.0, scene_t / max(0.3, scene_dur))) * (len(pts) - 1))))
         px_c, py_c = pts[ki]
         draw.ellipse([px_c - int(7 * s), py_c - int(7 * s), px_c + int(7 * s), py_c + int(7 * s)], fill=(255, 107, 94))
+    elif mode == "idea":
+        pulse = 0.6 + 0.4 * math.sin(t_val if (t_val := scene_t) else 0)
+        for rr in range(1, 4):
+            rad = int((34 + rr * 22 + (scene_t * 18) % 14) * s)
+            draw.ellipse([cx - rad, cy - int(16 * s) - rad, cx + rad, cy - int(16 * s) + rad], outline=_blend((24, 17, 46), (255, 198, 110), max(0.15, (0.52 - rr * 0.12) * pulse)), width=2)
+        br = int(32 * s)
+        draw.ellipse([cx - br, cy - int(16 * s) - br, cx + br, cy - int(16 * s) + br], fill=(255, 198, 110))
+        draw.ellipse([cx - int(18 * s), cy - int(28 * s), cx + int(2 * s), cy - int(10 * s)], fill=(255, 242, 200))
+        draw.rounded_rectangle([cx - int(14 * s), cy + int(12 * s), cx + int(14 * s), cy + int(32 * s)], radius=5, fill=(56, 43, 100))
+    elif mode == "neural":
+        n_pts = [(cx - int(130 * s), cy - int(36 * s)), (cx - int(130 * s), cy + int(12 * s)), (cx, cy - int(48 * s)), (cx, cy + int(22 * s)), (cx + int(130 * s), cy - int(14 * s))]
+        for e_i, (a, b) in enumerate(((0, 2), (0, 3), (1, 2), (1, 3), (2, 4), (3, 4))):
+            pa, pb = n_pts[a], n_pts[b]
+            draw.line([pa, pb], fill=(85, 214, 204), width=2)
+            u_p = (scene_t * 0.9 + e_i * 0.19) % 1.0
+            px_n, py_n = pa[0] + (pb[0] - pa[0]) * u_p, pa[1] + (pb[1] - pa[1]) * u_p
+            draw.ellipse([px_n - int(5 * s), py_n - int(5 * s), px_n + int(5 * s), py_n + int(5 * s)], fill=(255, 107, 94) if e_i % 2 else (255, 198, 110))
+        for n_i, (nx, ny) in enumerate(n_pts):
+            nr = int(10 * s)
+            draw.ellipse([nx - nr, ny - nr, nx + nr, ny + nr], fill=(255, 107, 94) if n_i == 4 else (85, 214, 204))
+    elif mode == "clock":
+        cr = int(50 * s)
+        cy_c = cy - int(12 * s)
+        draw.ellipse([cx - cr, cy_c - cr, cx + cr, cy_c + cr], outline=(255, 198, 110), width=max(2, int(4 * s)))
+        ma, ha = scene_t * 1.6, scene_t * 0.3 + 0.9
+        draw.line([(cx, cy_c), (cx + math.sin(ha) * 26 * s, cy_c - math.cos(ha) * 26 * s)], fill=(248, 233, 204), width=max(2, int(3 * s)))
+        draw.line([(cx, cy_c), (cx + math.sin(ma) * 38 * s, cy_c - math.cos(ma) * 38 * s)], fill=(255, 107, 94), width=max(2, int(2.5 * s)))
     else:
         xs = [cx - int(w * 0.28), cx, cx + int(w * 0.28)]
         draw.line([(xs[0], cy - int(14 * s)), (xs[2], cy - int(14 * s))], fill=(85, 214, 204), width=3)
@@ -1057,7 +1084,7 @@ def _render_frame(W: int, H: int, theme: dict, style: str, scene: dict, line_tex
     s = W / 720.0
     is_sm = (style == "stick-man")
 
-    # Subtle ambient particles (box-world) or dusk window rain streaks (stick-man cafe/street)
+    # Subtle ambient atmospheric motes & rain streaks
     if is_sm and bg_type in ("cafe", "street"):
         rng_r = random.Random(scene_idx * 91 + 7)
         for ri in range(18):
@@ -1065,6 +1092,12 @@ def _render_frame(W: int, H: int, theme: dict, style: str, scene: dict, line_tex
             ry = int(((rng_r.randint(80, int(H * 0.56)) + scene_t * (260 + (ri % 4) * 35)) % int(H * 0.56)) + int(H * 0.08))
             rlen = int((14 + (ri % 3) * 6) * s)
             draw.line([(rx, ry), (rx - int(3 * s), ry + rlen)], fill=(190, 210, 245), width=max(1, int(1.5 * s)))
+    elif is_sm:
+        for pi in range(4):
+            px = int(((pi * 173 + scene_idx * 89 + scene_t * (12 + pi * 3)) % (W - 80)) + 40)
+            py = int(H * 0.56 - ((scene_t * (14 + pi * 4) + pi * 90) % (H * 0.36)))
+            pr = max(1, int((1.5 + pi % 2) * s))
+            draw.ellipse([px - pr, py - pr, px + pr, py + pr], fill=(255, 224, 175))
     elif not is_sm:
         for pi in range(5):
             px = int(((pi * 163 + scene_idx * 97 + scene_t * (18 + pi * 5)) % (W - 80)) + 40)
@@ -1241,9 +1274,17 @@ def _render_frame(W: int, H: int, theme: dict, style: str, scene: dict, line_tex
             draw.text((cx, cy + int(22 * s)), _safe_txt(el.get("value", "2026"))[:8], fill=(15, 23, 42), font=fonts["big"], anchor="mm")
 
         elif kind == "stickman":
-            cx = int(float(el.get("x", 0.25)) * W)
+            base_cx = int(float(el.get("x", 0.25)) * W)
+            dir_s = -1 if str(el.get("facing", "right")) == "left" else 1
+            enter_u = _ease_out_cubic(min(1.0, max(0.0, scene_t / 0.42)))
+            cx = base_cx - int((1.0 - enter_u) * 44 * dir_s * s) if is_sm else base_cx
             cy = int((0.585 if is_sm else 0.57) * H)
             sc_mul = float(el.get("scale", 1.16 if is_sm else 1.0)) * s
+            is_sec = (str(el.get("accent", "")) == "secondary")
+            if is_sm and bg_type in ("cafe", "street", "tech", "room", "boardroom"):
+                ry_f = cy + int(112 * sc_mul)
+                refl_c = (118, 92, 58) if is_sec else (112, 54, 72)
+                draw.ellipse([cx - int(22 * sc_mul), ry_f, cx + int(22 * sc_mul), ry_f + int(26 * sc_mul)], fill=_blend((38, 28, 56), refl_c, 0.35))
             _draw_stickman(
                 draw, W, cx, cy, sc_mul,
                 str(el.get("pose", "wave")),
@@ -1256,7 +1297,7 @@ def _render_frame(W: int, H: int, theme: dict, style: str, scene: dict, line_tex
                 hat=str(el.get("hat", "none")),
                 glasses=bool(el.get("glasses", False)),
                 mood=str(el.get("mood", "")),
-                is_secondary=(str(el.get("accent", "")) == "secondary"),
+                is_secondary=is_sec,
             )
 
     if is_sm:

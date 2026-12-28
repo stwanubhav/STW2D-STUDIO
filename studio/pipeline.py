@@ -145,18 +145,18 @@ def _pick_hook(hbank: list[dict], topic: str) -> dict:
 def _mode_rules(content_mode: str) -> str:
     if content_mode == "story":
         return (
-            "- STORY-BASED NARRATIVE: Tell a vivid human story with an inventor, worker, or everyday person.\n"
-            "- Line 0 = HOOK (drop the viewer straight into a relatable moment or problem).\n"
-            "- Lines 1-4 = SETUP & STRUGGLE (introduce the person, what went wrong, or who pushed back).\n"
-            "- Lines 5-7 = TURNING POINT (the stubborn fix, compromise, or aha moment).\n"
-            "- Last lines = PAYOFF & crisp loop back to line 0."
+            "- CHARACTER-DRIVEN STORY: Build around a named protagonist + friend/skeptic in real physical spaces (cafe, late-night room, rainy street, boardroom, tech lab).\n"
+            "- Line 0 = VISUAL HOOK (drop straight into a character doing something concrete - never start with 'In today's video' or generic trivia).\n"
+            "- Lines 1-4 = RISING TENSION (give the character a specific setback, doubter laughing, ticking clock, or broken prototype).\n"
+            "- Lines 5-7 = TURNING POINT (the stubborn late-night fix, unexpected risk, or confrontational scene).\n"
+            "- Last lines = EMOTIONAL PAYOFF & sharp callback tying back to line 0's object or question."
         )
     return (
-        "- EXPLAIN-BASED MECHANISM: Show how or why an everyday thing actually works.\n"
-        "- Line 0 = HOOK (everyday observation + curiosity question).\n"
-        "- Middle lines = step-by-step physical/visual mechanism suited to 2D diagrams.\n"
+        "- EXPLAIN-BASED MECHANISM: Anchor each beat to concrete visual metaphors (triangles racing, signal packets flowing, circuit switches, neural waves).\n"
+        "- Line 0 = VISUAL HOOK (everyday observation + curiosity question with a human reaction).\n"
+        "- Middle lines = progressive step-by-step visual scenes suited to animated diagrams & 2-character banter.\n"
         "- Near the end = TWIST that flips intuition.\n"
-        "- Last line = smooth conversational loop lead-in back to line 0."
+        "- Last line = punchy callback lead-in back to line 0."
     )
 
 

@@ -284,23 +284,29 @@ def _detect_shot_topic(ln: str, topic: str, sb_bg: str, content_mode: str, idx: 
     if any(k in l_low for k in ("cafe", "diner", "coffee", "napkin", "espresso", "latte", "pancake", "restaurant")):
         is_story_place = True
         w_story = "cafe"
-    elif any(k in l_low for k in ("street", "sidewalk", "walk", "city", "neon", "midnight", "road", "bus", "rain")):
-        is_story_place = True
-        w_story = "street"
     elif any(k in l_low for k in ("boardroom", "table", "dinner", "apartment", "kitchen", "meeting")):
         is_story_place = True
         w_story = "room"
+    elif any(k in l_low for k in ("street", "sidewalk", "walk", "city", "neon", "midnight", "road", "bus", "rain")):
+        is_story_place = True
+        w_story = "street"
 
     # Determine topic graphic mode strictly from sentence words first, falling back to topic title
     def pick_mode(s: str) -> str | None:
+        if any(k in s for k in ("brain", "neural", "mind", "memory", "smart", "pattern", "think", "signal")):
+            return "neural"
         if any(k in s for k in ("stage", "pipeline", "step", "flow", "assembly", "five-stage", "process", "queue", "stream")):
             return "pipeline"
         if any(k in s for k in ("chip", "silicon", "cpu", "core", "vram", "disk", "circuit", "battery", "sensor", "hardware", "cuda")):
             return "chip"
         if any(k in s for k in ("triangle", "vertex", "vertices", "mesh", "polygon", "raster", "tessellat", "3-d", "3d", "shader")):
             return "triangle"
+        if any(k in s for k in ("idea", "secret", "aha", "trick", "clever", "invent", "discover", "napkin", "sketch", "light")):
+            return "idea"
         if any(k in s for k in ("$", "trillion", "billion", "million", "stock", "profit", "market", "growth", "empire")):
             return "chart"
+        if any(k in s for k in ("year", "decade", "hour", "minute", "second", "midnight", "wait", "late", "199", "200", "201", "202")):
+            return "clock"
         if any(k in s for k in ("gpu", "render", "pixel")):
             return "triangle"
         return None
@@ -355,14 +361,27 @@ def build_story_film_js(lines: list[str], durations: list[float], storyboard: li
     full_txt = " ".join(lines).lower()
 
     shot_sets, shot_dmodes, shot_kws = [], [], []
+    shot_brow, shot_sad, shot_laugh = [], [], []
     talk_hero, talk_friend = [], []
     n_shots = len(segs)
+    has_woman = any(k in full_txt for k in ("she ", " her ", "maya", "sarah", "anna", "elena", "woman", "girl", "daughter", "mom"))
+    has_skeptic = any(k in full_txt for k in ("boss", "executive", "ceo", "laugh", "doubt", "rival", "stranger", "skeptic", "banned", "warning"))
+    partner_char = "WOMAN" if has_woman else ("STRANGER" if has_skeptic and content_mode == "story" else "FRIEND")
     for idx, t0, t1, ln in segs:
+        l_low = ln.lower()
         sb_bg = str(storyboard[idx].get("bg", "")).lower() if idx < len(storyboard) and isinstance(storyboard[idx], dict) else ""
         wset, dmode = _detect_shot_topic(ln, topic, sb_bg, content_mode, idx, n_shots)
         shot_sets.append(wset)
         shot_dmodes.append(dmode)
         shot_kws.append(_line_keywords(ln))
+        if any(k in l_low for k in ("laugh", "win", "won", "spark", "dream", "breakthrough", "unlocked", "genius", "trillion", "billion")):
+            shot_brow.append(0.55); shot_sad.append(-0.15); shot_laugh.append(1)
+        elif any(k in l_low for k in ("doubt", "fail", "crash", "broke", "wrong", "killed", "angry", "warn", "panic", "chaos", "froze")):
+            shot_brow.append(-0.45); shot_sad.append(-0.55); shot_laugh.append(0)
+        elif any(k in l_low for k in ("wait", "why", "secret", "alone", "rain", "tired", "late", "lost")):
+            shot_brow.append(0.25); shot_sad.append(0.65); shot_laugh.append(0)
+        else:
+            shot_brow.append(0.25 if idx % 2 == 0 else 0.10); shot_sad.append(0.0); shot_laugh.append(0)
         if idx % 2 == 0:
             talk_hero.append((t0 + 0.1, max(t0 + 0.25, t1 - 0.15)))
         else:
@@ -425,6 +444,10 @@ def build_story_film_js(lines: list[str], durations: list[float], storyboard: li
 const SHOT_SETS = {json.dumps(shot_sets)};
 const SHOT_MODES = {json.dumps(shot_dmodes)};
 const SHOT_KWS = {json.dumps(shot_kws)};
+const SHOT_BROW = {json.dumps(shot_brow)};
+const SHOT_SAD = {json.dumps(shot_sad)};
+const SHOT_LAUGH = {json.dumps(shot_laugh)};
+const PARTNER = {partner_char};
 const TOPIC_LBL = {json.dumps(safe_topic)};
 const SEAT=[440,600],CUP=[596,830],OPEN0={open0:.2f},OPEN1={open1:.2f},STEP={step0:.2f},ARRIVE={arrive:.2f},STOP=[1780,868];
 const inW=makeWalk({{pts:[[DOOR.C,642],[DOOR.C-25,735],STOP],t0:STEP,t1:ARRIVE,steps:6,scale:cafeScale}});
@@ -471,32 +494,34 @@ function drawStreet(t,cam){{
   drawRain(x,t,.75,750);groundHits(x,t,GY-30,GY+140,28);
   comp([['sky',cam.b[0]],['bld',cam.b[1]],['gnd',0],['act',0]]);
 }}
-function drawTableRoom(t,cam){{
+function drawTableRoom(t,cam,sh=0){{
   let x=layer('bg',cam,.9);drawRoom(x,{ "true" if "night" in full_txt else "false" },t,t*4);
   let a=layer('act',cam);
-  actor(a,'hero',HERO,{{x:650,y:560,s:1,face:1,noLegs:true,breath:t*2.1,blink:blinkAt(t,{json.dumps(b_times)}),look:kf(t,[[0,.7],[{t_mid:.2f},.9]]),brow:kf(t,[[0,.15],[{t_mid:.2f},-.3],[{t_payoff:.2f},.7]]),sad:kf(t,[[0,0],[{t_mid:.2f},.5],[{t_payoff:.2f},-.2]]),mouth:kf(t,[[0,.2],[{t_payoff:.2f},.6]]),open:{talk_h_expr},tilt:Math.sin(t*1.2)*.03,hands:{{}}}},cam);
-  actor(a,'friend',FRIEND,{{x:1270,y:560,s:1,face:-1,noLegs:true,breath:t*1.9,blink:blinkAt(t,{json.dumps([round(x+0.5,2) for x in b_times])}),look:-.7,brow:kf(t,[[0,.2],[{t_mid:.2f},.6]]),sad:kf(t,[[0,.1],[{t_mid:.2f},-.4]]),mouth:kf(t,[[0,.1],[{t_payoff:.2f},.55]]),open:{talk_f_expr},hands:{{}}}},cam,'rgba(255,196,150,1)',-1);
+  const br=SHOT_BROW[Math.min(sh,SHOT_BROW.length-1)]||.15,sd=SHOT_SAD[Math.min(sh,SHOT_SAD.length-1)]||0,lg=SHOT_LAUGH[Math.min(sh,SHOT_LAUGH.length-1)]||0;
+  actor(a,'hero',HERO,{{x:650,y:560,s:1,face:1,noLegs:true,breath:t*2.1,blink:blinkAt(t,{json.dumps(b_times)}),look:kf(t,[[0,.7],[{t_mid:.2f},.9]]),brow:br,sad:sd,laugh:lg,mouth:lg?.6:.15,open:{talk_h_expr},tilt:Math.sin(t*1.2)*.03,hands:{{}}}},cam);
+  actor(a,'friend',PARTNER,{{x:1270,y:560,s:1,face:-1,noLegs:true,breath:t*1.9,blink:blinkAt(t,{json.dumps([round(x+0.5,2) for x in b_times])}),look:-.7,brow:br*.7,sad:-sd*.6,laugh:lg,mouth:lg?.5:.1,open:{talk_f_expr},hands:{{}}}},cam,'rgba(255,196,150,1)',-1);
   let f=layer('fg',cam);drawRoomTable(f);
   comp([['bg',cam.b[0]],['act',0],['fg',cam.b[1]]]);
 }}
-function drawSym(t,cam){{
+function drawSym(t,cam,sh=0){{
   const g=ease(seg(t,{t_payoff:.2f},{total_dur:.2f}));
   let x=layer('bg',cam,.45);drawVoid(x,g,true);drawSils(x,SIL_DRIFT,t,.52,{t_payoff:.2f});
   const a=layer('act',cam);slab(a,980,790,560,1);
   actor(a,'hero',HERO,{{x:830,y:standY(772,.78),s:.78,face:1,breath:t*2,blink:blinkAt(t,{json.dumps(b_times)}),brow:.5,laugh:g>.35?1:0,open:{talk_h_expr},hands:{{}}}},cam);
-  actor(a,'friend',FRIEND,{{x:1130,y:standY(772,.78),s:.78,face:-1,breath:t*2,blink:blinkAt(t,{json.dumps(b_times)}),brow:.45,laugh:g>.35?1:0,open:{talk_f_expr},hands:{{}}}},cam,'rgba(255,196,150,1)',-1);
+  actor(a,'friend',PARTNER,{{x:1130,y:standY(772,.78),s:.78,face:-1,breath:t*2,blink:blinkAt(t,{json.dumps(b_times)}),brow:.45,laugh:g>.35?1:0,open:{talk_f_expr},hands:{{}}}},cam,'rgba(255,196,150,1)',-1);
   comp([['bg',cam.b[0]],['act',0]]);
 }}
 
 function drawTech(t,cam,sh,u){{
   const mode=SHOT_MODES[Math.min(sh,SHOT_MODES.length-1)],kws=SHOT_KWS[Math.min(sh,SHOT_KWS.length-1)];
+  const br=SHOT_BROW[Math.min(sh,SHOT_BROW.length-1)]||.3,sd=SHOT_SAD[Math.min(sh,SHOT_SAD.length-1)]||0,lg=SHOT_LAUGH[Math.min(sh,SHOT_LAUGH.length-1)]||0;
   let bg=layer('bg',cam,.82);drawTechBackdrop(bg,t,TOPIC_LBL);
   let a=layer('act',cam);
   drawTopicDisplay(a,mode,960,215,620,255,t,kws,u);
   const gWave=Math.sin(t*3.6)*14,hx=600+Math.sin(t*1.2)*10,fx=1320-Math.sin(t*1.2)*10;
   const pointLeft=sh%2===0;
-  actor(a,'hero',HERO,{{x:hx,y:standY(785,.68),s:.68,face:1,breath:t*2.1,blink:blinkAt(t,{json.dumps(b_times)}),look:.4,lookY:-.25,brow:.45,mouth:.35,open:{talk_h_expr},hands:pointLeft?{{r:[175,35+gWave]}}:{{}},tuck:pointLeft?{{r:true}}:{{}},showH:pointLeft?{{r:true}}:{{}}}},cam);
-  actor(a,'friend',FRIEND,{{x:fx,y:standY(785,.68),s:.68,face:-1,breath:t*2,blink:blinkAt(t,{json.dumps([round(x+0.5,2) for x in b_times])}),look:-.4,lookY:-.25,brow:.3,mouth:.35,open:{talk_f_expr},hands:pointLeft?{{}}:{{l:[-175,35-gWave]}},tuck:pointLeft?{{}}:{{l:true}},showH:pointLeft?{{}}:{{l:true}}}},cam,'rgba(255,196,150,1)',-1);
+  actor(a,'hero',HERO,{{x:hx,y:standY(785,.68),s:.68,face:1,breath:t*2.1,blink:blinkAt(t,{json.dumps(b_times)}),look:.4,lookY:-.25,brow:br,sad:sd,laugh:lg,mouth:.35,open:{talk_h_expr},hands:pointLeft?{{r:[175,35+gWave]}}:{{}},tuck:pointLeft?{{r:true}}:{{}},showH:pointLeft?{{r:true}}:{{}}}},cam);
+  actor(a,'friend',PARTNER,{{x:fx,y:standY(785,.68),s:.68,face:-1,breath:t*2,blink:blinkAt(t,{json.dumps([round(x+0.5,2) for x in b_times])}),look:-.4,lookY:-.25,brow:br*.7,sad:-sd*.4,laugh:lg,mouth:.35,open:{talk_f_expr},hands:pointLeft?{{}}:{{l:[-175,35-gWave]}},tuck:pointLeft?{{}}:{{l:true}},showH:pointLeft?{{}}:{{l:true}}}},cam,'rgba(255,196,150,1)',-1);
   comp([['bg',cam.b[0]],['act',0]]);
 }}
 function drawElevator(t,cam,sh,u){{
@@ -526,9 +551,9 @@ FILM = {{
     if(w==='tech')drawTech(t,cam,sh,u);
     else if(w==='elevator')drawElevator(t,cam,sh,u);
     else if(w==='cosmos')drawCosmos(t,cam,sh,u);
-    else if(w==='symbolic')drawSym(t,cam);
+    else if(w==='symbolic')drawSym(t,cam,sh);
     else if(w==='street')drawStreet(t,cam);
-    else if(w==='room')drawTableRoom(t,cam);
+    else if(w==='room')drawTableRoom(t,cam,sh);
     else drawCafe(t,cam);
   }},
   plants(){{
@@ -569,7 +594,7 @@ ENGINE API ALREADY LOADED:
 - Props: sideTable, sideChair, saucer, drawCup, cupGrip, drawUmbrella, umbrellaGeo, drawClock, drawRain, rainHits, groundHits, softShadow, contact
 - Choose backgrounds & animated graphics strictly matching the STORY TOPIC and EACH LINE'S WORDS!
 - Sets available:
-  * Tech Lab + Holographic Graphic: drawTechBackdrop(x, t, topicLabel) + drawTopicDisplay(x, 'triangle'|'chip'|'chart'|'pipeline', cx, cy, w, h, t, ['KEY1','KEY2','KEY3'], shotU) (floor at y=760 -> standY(760,.74))
+  * Tech Lab + Holographic Graphic: drawTechBackdrop(x, t, topicLabel) + drawTopicDisplay(x, 'triangle'|'chip'|'chart'|'pipeline'|'idea'|'neural'|'clock', cx, cy, w, h, t, ['KEY1','KEY2','KEY3'], shotU) (floor at y=785 -> standY(785,.68), panel at cy=215)
   * Elevator Lobby: drawElevatorWorld(x, t, shotU) (floor y=760, glowing CLOSE button at [1490,415])
   * Space Observatory: drawCosmosWorld(x, t)
   * Cafe: cafeOutside(x), cafeRain(x,t), cafeWall(x), cafeFloor(x), pendant(x,lx,t,sw,dim), doorLeaf(x,ang,sil), doorLight(x,open,fig), cafeRefl(open,cam), cafeScale(y), DOOR={{L:2170,R:2470,T:130,B:640,C:2320}} (hero seated at [440,600] noLegs:true)

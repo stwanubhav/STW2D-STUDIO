@@ -217,6 +217,52 @@ function drawTopicDisplay(x, mode, cx, cy, w, h, t, labels = [], prog = 0.5) {
     const ki = Math.min(pts.length - 1, Math.max(1, Math.floor((0.35 + 0.6 * prog) * (pts.length - 1))));
     x.fillStyle = '#FF6B5E';
     x.beginPath(); x.arc(pts[ki][0], pts[ki][1], 11, 0, 7); x.fill();
+  } else if (mode === 'idea') {
+    // Glowing lightbulb filament + concentric breakthrough waves
+    const pulse = 0.6 + 0.4 * Math.sin(t * 4.2);
+    for (let r = 1; r <= 3; r++) {
+      x.strokeStyle = `rgba(255,198,110,${(0.42 - r * 0.1) * pulse})`;
+      x.lineWidth = 3;
+      x.beginPath(); x.arc(cx, cy - 22, 42 + r * 30 + ((t * 24) % 18), 0, 7); x.stroke();
+    }
+    x.fillStyle = '#FFC66E';
+    x.beginPath(); x.arc(cx, cy - 24, 42, 0, 7); x.fill();
+    x.fillStyle = '#FFF2C8';
+    x.beginPath(); x.arc(cx - 10, cy - 32, 16, 0, 7); x.fill();
+    x.fillStyle = '#382B64';
+    x.beginPath(); x.roundRect(cx - 18, cy + 16, 36, 26, 7); x.fill();
+  } else if (mode === 'neural') {
+    // Animated multi-node synapse graph with firing coral/cyan pulses
+    const pts = [[cx - 180, cy - 48], [cx - 180, cy + 16], [cx, cy - 64], [cx, cy + 28], [cx + 180, cy - 18]];
+    const edges = [[0, 2], [0, 3], [1, 2], [1, 3], [2, 4], [3, 4]];
+    edges.forEach(([a, b], idx) => {
+      const pa = pts[a], pb = pts[b];
+      x.strokeStyle = 'rgba(85,214,204,.42)';
+      x.lineWidth = 3;
+      x.beginPath(); x.moveTo(pa[0], pa[1]); x.lineTo(pb[0], pb[1]); x.stroke();
+      const u = ((t * 0.9 + idx * 0.19) % 1.0);
+      x.fillStyle = idx % 2 ? '#FF6B5E' : '#FFC66E';
+      x.beginPath(); x.arc(lerp(pa[0], pb[0], u), lerp(pa[1], pb[1], u), 6, 0, 7); x.fill();
+    });
+    pts.forEach(([nx, ny], idx) => {
+      x.fillStyle = idx === 4 ? '#FF6B5E' : '#55D6CC';
+      x.beginPath(); x.arc(nx, ny, 14, 0, 7); x.fill();
+      x.fillStyle = '#1D1538';
+      x.beginPath(); x.arc(nx, ny, 7, 0, 7); x.fill();
+    });
+  } else if (mode === 'clock') {
+    // Sweeping amber timeline dial
+    const r = 68;
+    x.strokeStyle = '#FFC66E'; x.lineWidth = 5;
+    x.beginPath(); x.arc(cx, cy - 16, r, 0, 7); x.stroke();
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      x.lineWidth = i % 3 === 0 ? 4 : 2;
+      x.beginPath(); x.moveTo(cx + Math.sin(a) * (r - 12), cy - 16 - Math.cos(a) * (r - 12)); x.lineTo(cx + Math.sin(a) * (r - 4), cy - 16 - Math.cos(a) * (r - 4)); x.stroke();
+    }
+    const ma = t * 1.6, ha = t * 0.3 + 0.9;
+    x.strokeStyle = '#F8E9CC'; x.lineWidth = 4; x.beginPath(); x.moveTo(cx, cy - 16); x.lineTo(cx + Math.sin(ha) * 34, cy - 16 - Math.cos(ha) * 34); x.stroke();
+    x.strokeStyle = '#FF6B5E'; x.lineWidth = 3; x.beginPath(); x.moveTo(cx, cy - 16); x.lineTo(cx + Math.sin(ma) * 52, cy - 16 - Math.cos(ma) * 52); x.stroke();
   } else {
     // Animated multi-stage pipeline nodes with flowing light packets
     const nw = 136, nh = 84;
