@@ -252,6 +252,98 @@ def _split_timeline(lines: list[str], durations: list[float], fps: int) -> tuple
     return segs, cuts, round(cur_t, 3)
 
 
+THEME_LIBRARY = {
+    "cyber_obsidian": {
+        "palette_name": "Cyber Obsidian Neon", "lighting": "neon", "atmosphere": "circuit", "motif": "tech_lab",
+        "sky_top": "#090D16", "sky_bot": "#0F3460", "wall_top": "#0B1120", "wall_bot": "#172554",
+        "floor_top": "#090E1A", "accent": "#22D3EE", "accent2": "#F43F5E", "grade_col": "#22D3EE",
+        "hero_cloth": "#38BDF8", "hero_skin": "#F8FAFC", "partner_cloth": "#F43F5E", "partner_skin": "#17141F",
+    },
+    "ocean_abyss": {
+        "palette_name": "Deep Ocean Mystery", "lighting": "oceanic", "atmosphere": "dust", "motif": "ocean",
+        "sky_top": "#062033", "sky_bot": "#0E7490", "wall_top": "#082F49", "wall_bot": "#155E75",
+        "floor_top": "#051923", "accent": "#38BDF8", "accent2": "#FDE047", "grade_col": "#67E8F9",
+        "hero_cloth": "#FB923C", "hero_skin": "#FEF3C7", "partner_cloth": "#2DD4BF", "partner_skin": "#0F172A",
+    },
+    "emerald_forest": {
+        "palette_name": "Sunlit Emerald Forest", "lighting": "emerald", "atmosphere": "dust", "motif": "forest",
+        "sky_top": "#064E3B", "sky_bot": "#F59E0B", "wall_top": "#065F46", "wall_bot": "#047857",
+        "floor_top": "#052E16", "accent": "#FDE68A", "accent2": "#34D399", "grade_col": "#FDE68A",
+        "hero_cloth": "#F59E0B", "hero_skin": "#FEF3C7", "partner_cloth": "#10B981", "partner_skin": "#14261C",
+    },
+    "golden_retro": {
+        "palette_name": "Golden 90s Diner", "lighting": "warm_amber", "atmosphere": "dust", "motif": "study",
+        "sky_top": "#451A03", "sky_bot": "#F59E0B", "wall_top": "#78350F", "wall_bot": "#92400E",
+        "floor_top": "#2A1205", "accent": "#FDE68A", "accent2": "#FB7185", "grade_col": "#FBBF24",
+        "hero_cloth": "#EF4444", "hero_skin": "#FEF3C7", "partner_cloth": "#FBBF24", "partner_skin": "#1C1917",
+    },
+    "noir_crimson": {
+        "palette_name": "Midnight Noir Spotlight", "lighting": "noir", "atmosphere": "rain", "motif": "stage_spotlight",
+        "sky_top": "#09090B", "sky_bot": "#7F1D1D", "wall_top": "#18181B", "wall_bot": "#27272A",
+        "floor_top": "#09090B", "accent": "#EF4444", "accent2": "#E4E4E7", "grade_col": "#FCA5A5",
+        "hero_cloth": "#E4E4E7", "hero_skin": "#F4F4F5", "partner_cloth": "#DC2626", "partner_skin": "#18181B",
+    },
+    "alpine_dawn": {
+        "palette_name": "Alpine Frost Dawn", "lighting": "daylight", "atmosphere": "snow", "motif": "mountains",
+        "sky_top": "#1E3A8A", "sky_bot": "#FCA5A5", "wall_top": "#1E40AF", "wall_bot": "#3B82F6",
+        "floor_top": "#0F172A", "accent": "#FDE68A", "accent2": "#E0F2FE", "grade_col": "#BAE6FD",
+        "hero_cloth": "#F97316", "hero_skin": "#FFFBEB", "partner_cloth": "#38BDF8", "partner_skin": "#1E293B",
+    },
+    "ember_forge": {
+        "palette_name": "Molten Ember Factory", "lighting": "ember", "atmosphere": "embers", "motif": "factory",
+        "sky_top": "#2A0A0A", "sky_bot": "#EA580C", "wall_top": "#450A0A", "wall_bot": "#7C2D12",
+        "floor_top": "#1A0505", "accent": "#FBBF24", "accent2": "#FB923C", "grade_col": "#FDBA74",
+        "hero_cloth": "#F97316", "hero_skin": "#FEF3C7", "partner_cloth": "#FACC15", "partner_skin": "#1C1917",
+    },
+}
+
+
+def _clean_hex(val: str, fallback: str) -> str:
+    m = re.match(r"^#[0-9a-fA-F]{6}$", str(val or "").strip())
+    return m.group(0) if m else fallback
+
+
+def infer_art_theme(lines: list[str], topic: str = "") -> dict:
+    """Pick a story-specific color palette, atmosphere, and background motif from topic + script."""
+    txt = (" ".join(lines or []) + " " + (topic or "")).lower()
+    if any(k in txt for k in ("ocean", "sea", "water", "deep", "submarine", "shark", "whale", "island", "wave")):
+        return dict(THEME_LIBRARY["ocean_abyss"])
+    if any(k in txt for k in ("mountain", "peak", "snow", "winter", "cold", "ice", "climb", "everest", "arctic")):
+        return dict(THEME_LIBRARY["alpine_dawn"])
+    if any(k in txt for k in ("forest", "tree", "jungle", "nature", "plant", "wood", "park", "earth", "leaf")):
+        return dict(THEME_LIBRARY["emerald_forest"])
+    if any(k in txt for k in ("fire", "forge", "factory", "engine", "steel", "steam", "blast", "heat", "rocket", "spark")):
+        return dict(THEME_LIBRARY["ember_forge"])
+    if any(k in txt for k in ("secret", "crime", "detective", "fraud", "spy", "steal", "court", "killer", "mystery", "dark")):
+        return dict(THEME_LIBRARY["noir_crimson"])
+    if any(k in txt for k in ("gpu", "cpu", "chip", "silicon", "cyber", "code", "pixel", "ai", "server", "quantum", "browser", "app")):
+        return dict(THEME_LIBRARY["cyber_obsidian"])
+    if any(k in txt for k in ("199", "198", "197", "diner", "retro", "coffee", "memory", "childhood", "founder", "school")):
+        return dict(THEME_LIBRARY["golden_retro"])
+    keys = list(THEME_LIBRARY.keys())
+    idx = sum(ord(c) for c in txt[:60]) % len(keys)
+    return dict(THEME_LIBRARY[keys[idx]])
+
+
+def normalize_art_theme(raw: dict | None, lines: list[str], topic: str = "") -> dict:
+    base = infer_art_theme(lines, topic)
+    if not isinstance(raw, dict):
+        return base
+    out = dict(base)
+    for k in ("sky_top", "sky_bot", "wall_top", "wall_bot", "floor_top", "accent", "accent2", "hero_cloth", "hero_skin", "partner_cloth", "partner_skin"):
+        out[k] = _clean_hex(raw.get(k), base[k])
+    out["palette_name"] = str(raw.get("palette_name") or base["palette_name"])[:38]
+    out["lighting"] = str(raw.get("lighting") or base["lighting"])[:20]
+    atmo = str(raw.get("atmosphere") or base["atmosphere"]).lower()
+    out["atmosphere"] = atmo if atmo in ("clean", "rain", "embers", "snow", "stars", "dust", "circuit") else base["atmosphere"]
+    motif = str(raw.get("motif") or base["motif"]).lower()
+    out["motif"] = motif if motif in ("city_neon", "tech_lab", "cafe", "boardroom", "mountains", "forest", "ocean", "study", "stage_spotlight", "factory", "desert", "cosmos", "elevator") else base["motif"]
+    out["grade_col"] = out["accent"]
+    if raw.get("visual_note"):
+        out["visual_note"] = str(raw["visual_note"])[:180]
+    return out
+
+
 _SKIP_WORDS = {
     "the", "and", "for", "with", "that", "this", "from", "into", "were", "your", "have",
     "has", "had", "was", "are", "but", "not", "just", "even", "only", "when", "what",
@@ -348,9 +440,12 @@ def _detect_world_mode(lines: list[str], storyboard: list[dict], topic: str = ""
 
 def build_story_film_js(lines: list[str], durations: list[float], storyboard: list[dict],
                         content_mode: str = "story", width: int = 720, height: int = 1280,
-                        fps: int = 24, topic: str = "") -> tuple[str, dict]:
-    """Generate bespoke multi-set stickman-skill Canvas film.js matched accurately to topic & words."""
+                        fps: int = 24, topic: str = "", art_theme: dict = None) -> tuple[str, dict]:
+    """Generate bespoke multi-set stickman-skill Canvas film.js tailored to AI art theme & story."""
     segs, cuts, total_dur = _split_timeline(lines, durations, fps)
+    eff_theme = normalize_art_theme(art_theme, lines, topic)
+    custom_motifs = {"mountains", "forest", "ocean", "study", "stage_spotlight", "factory", "desert", "city_neon"}
+    theme_motif = str(eff_theme.get("motif") or "")
     world_mode = _detect_world_mode(lines, storyboard, topic=topic)
     is_portrait = width < height
     z_wide = 0.56 if is_portrait else 0.72
@@ -371,6 +466,8 @@ def build_story_film_js(lines: list[str], durations: list[float], storyboard: li
         l_low = ln.lower()
         sb_bg = str(storyboard[idx].get("bg", "")).lower() if idx < len(storyboard) and isinstance(storyboard[idx], dict) else ""
         wset, dmode = _detect_shot_topic(ln, topic, sb_bg, content_mode, idx, n_shots)
+        if wset in ("cafe", "room", "street") and theme_motif in custom_motifs and not any(k in l_low for k in ("cafe", "coffee", "diner", "street", "bus")):
+            wset = "themed"
         shot_sets.append(wset)
         shot_dmodes.append(dmode)
         shot_kws.append(_line_keywords(ln))
@@ -396,7 +493,12 @@ def build_story_film_js(lines: list[str], durations: list[float], storyboard: li
     for idx, (idx_s, t0, t1, ln) in enumerate(segs):
         wset = shot_sets[idx]
         l_low = ln.lower()
-        if wset == "tech":
+        if wset == "themed":
+            if idx % 2 == 0:
+                cam_cases.append(f"{{x:lerp(880,1040,ease(u)),y:515,z:{(0.66 if is_portrait else 0.94):.2f},b:[2,.3,0]}}")
+            else:
+                cam_cases.append(f"{{x:lerp(1120,920,ease(u)),y:495,z:{(0.74 if is_portrait else 1.02):.2f},b:[3,.4,0]}}")
+        elif wset == "tech":
             if idx % 2 == 0:
                 cam_cases.append(f"{{x:lerp(900,980,ease(u)),y:515,z:{(0.68 if is_portrait else 0.96):.2f},b:[2,.3,0]}}")
             else:
@@ -447,7 +549,11 @@ const SHOT_KWS = {json.dumps(shot_kws)};
 const SHOT_BROW = {json.dumps(shot_brow)};
 const SHOT_SAD = {json.dumps(shot_sad)};
 const SHOT_LAUGH = {json.dumps(shot_laugh)};
-const PARTNER = {partner_char};
+const PARTNER_BASE = {partner_char};
+const FT = Object.assign({{hero_cloth:'#FF6B5E',hero_skin:'#F8E9CC',partner_cloth:'#F6B73C',partner_skin:'#17141F',motif:'cafe'}}, window.FILM_THEME || {{}});
+const H_CHAR = Object.assign({{}}, HERO, {{cloth: FT.hero_cloth, hood: FT.hero_cloth, skin: FT.hero_skin, hand: FT.hero_skin}});
+const PARTNER = Object.assign({{}}, PARTNER_BASE, {{cloth: FT.partner_cloth, hood: FT.partner_cloth}});
+const HERO_ALT = H_CHAR;
 const TOPIC_LBL = {json.dumps(safe_topic)};
 const SEAT=[440,600],CUP=[596,830],OPEN0={open0:.2f},OPEN1={open1:.2f},STEP={step0:.2f},ARRIVE={arrive:.2f},STOP=[1780,868];
 const inW=makeWalk({{pts:[[DOOR.C,642],[DOOR.C-25,735],STOP],t0:STEP,t1:ARRIVE,steps:6,scale:cafeScale}});
@@ -520,8 +626,18 @@ function drawTech(t,cam,sh,u){{
   drawTopicDisplay(a,mode,960,215,620,255,t,kws,u);
   const gWave=Math.sin(t*3.6)*14,hx=600+Math.sin(t*1.2)*10,fx=1320-Math.sin(t*1.2)*10;
   const pointLeft=sh%2===0;
-  actor(a,'hero',HERO,{{x:hx,y:standY(785,.68),s:.68,face:1,breath:t*2.1,blink:blinkAt(t,{json.dumps(b_times)}),look:.4,lookY:-.25,brow:br,sad:sd,laugh:lg,mouth:.35,open:{talk_h_expr},hands:pointLeft?{{r:[175,35+gWave]}}:{{}},tuck:pointLeft?{{r:true}}:{{}},showH:pointLeft?{{r:true}}:{{}}}},cam);
+  actor(a,'hero',HERO_ALT,{{x:hx,y:standY(785,.68),s:.68,face:1,breath:t*2.1,blink:blinkAt(t,{json.dumps(b_times)}),look:.4,lookY:-.25,brow:br,sad:sd,laugh:lg,mouth:.35,open:{talk_h_expr},hands:pointLeft?{{r:[175,35+gWave]}}:{{}},tuck:pointLeft?{{r:true}}:{{}},showH:pointLeft?{{r:true}}:{{}}}},cam);
   actor(a,'friend',PARTNER,{{x:fx,y:standY(785,.68),s:.68,face:-1,breath:t*2,blink:blinkAt(t,{json.dumps([round(x+0.5,2) for x in b_times])}),look:-.4,lookY:-.25,brow:br*.7,sad:-sd*.4,laugh:lg,mouth:.35,open:{talk_f_expr},hands:pointLeft?{{}}:{{l:[-175,35-gWave]}},tuck:pointLeft?{{}}:{{l:true}},showH:pointLeft?{{}}:{{l:true}}}},cam,'rgba(255,196,150,1)',-1);
+  comp([['bg',cam.b[0]],['act',0]]);
+}}
+function drawThemed(t,cam,sh,u){{
+  const br=SHOT_BROW[Math.min(sh,SHOT_BROW.length-1)]||.25,sd=SHOT_SAD[Math.min(sh,SHOT_SAD.length-1)]||0,lg=SHOT_LAUGH[Math.min(sh,SHOT_LAUGH.length-1)]||0;
+  let bg=layer('bg',cam,.82);drawThemedBackdrop(bg,FT,FT.motif,t,TOPIC_LBL);
+  let a=layer('act',cam);
+  if(sh%2===1){{drawTopicDisplay(a,SHOT_MODES[Math.min(sh,SHOT_MODES.length-1)],960,215,580,245,t,SHOT_KWS[Math.min(sh,SHOT_KWS.length-1)],u);}}
+  const stepX=Math.sin(t*1.1)*18,gWave=Math.sin(t*3.2)*12;
+  actor(a,'hero',HERO_ALT,{{x:680+stepX,y:standY(785,.72),s:.72,face:1,breath:t*2.1,blink:blinkAt(t,{json.dumps(b_times)}),look:.5,brow:br,sad:sd,laugh:lg,mouth:lg?.6:.2,open:{talk_h_expr},hands:{{r:[155,38+gWave]}},tuck:{{r:true}},showH:{{r:true}}}},cam);
+  actor(a,'friend',PARTNER,{{x:1240-stepX,y:standY(785,.72),s:.72,face:-1,breath:t*2,blink:blinkAt(t,{json.dumps([round(x+0.5,2) for x in b_times])}),look:-.5,brow:br*.7,sad:-sd*.4,laugh:lg,mouth:.25,open:{talk_f_expr},hands:{{}}}},cam,'rgba(255,196,150,1)',-1);
   comp([['bg',cam.b[0]],['act',0]]);
 }}
 function drawElevator(t,cam,sh,u){{
@@ -548,7 +664,8 @@ FILM = {{
   }},
   draw(t,cam,sh,u){{
     const w=SHOT_SETS[Math.min(sh,SHOT_SETS.length-1)];
-    if(w==='tech')drawTech(t,cam,sh,u);
+    if(w==='themed')drawThemed(t,cam,sh,u);
+    else if(w==='tech')drawTech(t,cam,sh,u);
     else if(w==='elevator')drawElevator(t,cam,sh,u);
     else if(w==='cosmos')drawCosmos(t,cam,sh,u);
     else if(w==='symbolic')drawSym(t,cam,sh);
@@ -581,6 +698,8 @@ _FILM_PROMPT = """Write a bespoke JavaScript film for the Stickman HTML5 Canvas 
 
 STORY TOPIC: {topic}
 CONTENT MODE: {contentMode}
+STORY ART THEME (AI-chosen palette & world — customize visuals uniquely for THIS story!):
+{artThemeJson}
 CANVAS SIZE: {width}x{height} @ {fps}fps | TOTAL DURATION: {dur}s
 LINE TIMINGS (seconds & spoken text):
 {timeline}
@@ -592,9 +711,10 @@ ENGINE API ALREADY LOADED:
 - Draw actor with rim light: actor(ctx, id, CHAR, poseObj, cam)
   poseObj keys: {{x,y,s,face:1|-1,breath,look,lookY,blink,brow,sad,mouth,open,laugh,tilt,hat:bool,glasses:bool,flut,time,noLegs:bool,hands:{{l,r}},tuck:{{r}}}}
 - Props: sideTable, sideChair, saucer, drawCup, cupGrip, drawUmbrella, umbrellaGeo, drawClock, drawRain, rainHits, groundHits, softShadow, contact
-- Choose backgrounds & animated graphics strictly matching the STORY TOPIC and EACH LINE'S WORDS!
+- Choose backgrounds, palette & custom Canvas art strictly matching THIS story and ART THEME — NEVER reuse generic purple dusk if the story suits ocean/forest/noir/ember/alpine/cyber/retro!
 - Sets available:
-  * Tech Lab + Holographic Graphic: drawTechBackdrop(x, t, topicLabel) + drawTopicDisplay(x, 'triangle'|'chip'|'chart'|'pipeline'|'idea'|'neural'|'clock', cx, cy, w, h, t, ['KEY1','KEY2','KEY3'], shotU) (floor at y=785 -> standY(785,.68), panel at cy=215)
+  * Custom AI Story Backdrop: drawThemedBackdrop(x, window.FILM_THEME, 'mountains'|'ocean'|'forest'|'study'|'stage_spotlight'|'factory'|'desert'|'city_neon', t, '') OR draw your own bespoke HTML5 Canvas paths/gradients/lighting on layer('bg', cam, .8)!
+  * Tech Lab + Holographic Graphic: drawTechBackdrop(x, t, topicLabel, window.FILM_THEME) + drawTopicDisplay(x, 'triangle'|'chip'|'chart'|'pipeline'|'idea'|'neural'|'clock', cx, cy, w, h, t, ['KEY1','KEY2','KEY3'], shotU) (floor at y=785 -> standY(785,.68), panel at cy=215)
   * Elevator Lobby: drawElevatorWorld(x, t, shotU) (floor y=760, glowing CLOSE button at [1490,415])
   * Space Observatory: drawCosmosWorld(x, t)
   * Cafe: cafeOutside(x), cafeRain(x,t), cafeWall(x), cafeFloor(x), pendant(x,lx,t,sw,dim), doorLeaf(x,ang,sil), doorLight(x,open,fig), cafeRefl(open,cam), cafeScale(y), DOOR={{L:2170,R:2470,T:130,B:640,C:2320}} (hero seated at [440,600] noLegs:true)
@@ -686,12 +806,14 @@ def _validate_film_js(work_dir: Path, cuts: list[int], fps: int, width: int, hei
 
 def _generate_film_js_with_ai(work_dir: Path, lines: list[str], durations: list[float],
                               storyboard: list[dict], content_mode: str, topic: str,
-                              width: int, height: int, fps: int) -> tuple[str, dict, bool]:
+                              width: int, height: int, fps: int, art_theme: dict = None) -> tuple[str, dict, bool]:
     segs, cuts, total_dur = _split_timeline(lines, durations, fps)
+    eff_theme = normalize_art_theme(art_theme, lines, topic)
     timeline_txt = "\n".join(f"- Shot {i} ({t0:.2f}s - {t1:.2f}s): {ln}" for i, t0, t1, ln in segs)
     prompt = _FILM_PROMPT.format(
         topic=topic or lines[0],
         contentMode=content_mode,
+        artThemeJson=json.dumps(eff_theme),
         width=width,
         height=height,
         fps=fps,
@@ -727,8 +849,8 @@ def _generate_film_js_with_ai(work_dir: Path, lines: list[str], durations: list[
 def render_stickman_film(out_dir: Path, slug: str, lines: list[str], durations: list[float],
                          storyboard: list[dict], voice_wav: Path, quality: int = 720, fps: int = 24,
                          cover_line: int = 0, content_mode: str = "story", topic: str = "",
-                         use_ai: bool = True, subtitles: bool = True) -> dict:
-    """Render true michxlai/stickman-skill Dusk Cinema film via Playwright Canvas + FFmpeg + SciPy Foley."""
+                         use_ai: bool = True, subtitles: bool = True, art_theme: dict = None) -> dict:
+    """Render bespoke AI-styled Stickman film via Playwright Canvas + FFmpeg + Foley."""
     from playwright.sync_api import sync_playwright
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -736,6 +858,7 @@ def render_stickman_film(out_dir: Path, slug: str, lines: list[str], durations: 
     H = 1920 if W == 1080 else 1280
     fps = max(18, min(30, int(fps or 24)))
     segs, cuts, total_dur = _split_timeline(lines, durations, fps)
+    eff_theme = normalize_art_theme(art_theme, lines, topic)
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp_s:
         tmp = Path(tmp_s)
@@ -747,6 +870,7 @@ def render_stickman_film(out_dir: Path, slug: str, lines: list[str], durations: 
             f"window.OUT_W = {W};\n"
             f"window.OUT_H = {H};\n"
             f"window.OUT_FPS = {fps};\n"
+            f"window.FILM_THEME = {json.dumps(eff_theme)};\n"
             f"window.SUBTITLES = {json.dumps(subs_data)};\n"
         )
         (eng / "config.js").write_text(cfg_js, encoding="utf-8")
@@ -755,12 +879,12 @@ def render_stickman_film(out_dir: Path, slug: str, lines: list[str], durations: 
         film_js, sound_meta = "", {"world": "cafe", "mood": "warm", "music": True}
         if use_ai and ai.ready():
             try:
-                film_js, sound_meta, ai_used = _generate_film_js_with_ai(eng, lines, durations, storyboard, content_mode, topic, W, H, fps)
+                film_js, sound_meta, ai_used = _generate_film_js_with_ai(eng, lines, durations, storyboard, content_mode, topic, W, H, fps, art_theme=eff_theme)
             except Exception:  # noqa: BLE001
                 ai_used = False
 
         if not ai_used:
-            film_js, sound_meta = build_story_film_js(lines, durations, storyboard, content_mode=content_mode, width=W, height=H, fps=fps, topic=topic)
+            film_js, sound_meta = build_story_film_js(lines, durations, storyboard, content_mode=content_mode, width=W, height=H, fps=fps, topic=topic, art_theme=eff_theme)
             (eng / "film.js").write_text(film_js, encoding="utf-8")
 
         # Boot Chromium once, capture metadata + render every frame straight to FFmpeg

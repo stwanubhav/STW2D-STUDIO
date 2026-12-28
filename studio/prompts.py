@@ -104,6 +104,33 @@ DEFAULTS = {
         "Generate publishing metadata for '{{name}}'.\nScript:\n{{script}}\n{{guide}}\n\n"
         'Return JSON: {"title": "Catchy <70 char title", "description": "2-3 sentence description + hashtags", "tags": ["tag1", "tag2", ...], "coverLine": 0, "pinnedComment": "..."}'
     ),
+    "art_style": (
+        "You are a visionary 2D animation art director designing a UNIQUE visual style and background theme specifically for THIS story — NEVER use a generic default palette.\n"
+        "Topic: {{topic}}\n"
+        "Style Engine: {{style}} | Mode: {{contentMode}}\n"
+        "Script:\n{{script}}\n\n"
+        "Choose a bespoke mood, harmonious color palette (valid 6-digit #RRGGBB hex codes), character wardrobe palette, atmospheric particles, and custom setting motif matched 100% to the story's world and emotional tone.\n"
+        "(Examples: Ocean mystery -> deep teal #082F49 / aqua #38BDF8; Golden 90s nostalgia -> amber #92400E / cream #FEF3C7; Dark thriller -> noir slate #0F172A / crimson #EF4444; Mountain survival -> crisp alpine blue #1E3A8A / frost #E0F2FE; Nature fable -> mossy emerald #064E3B / sunlight #FDE68A; Cyber GPU lab -> obsidian #090D16 / neon cyan #22D3EE).\n\n"
+        "Return JSON:\n"
+        "{\n"
+        '  "palette_name": "2-4 word theme name",\n'
+        '  "lighting": "warm_amber|noir|neon|daylight|golden_hour|emerald|oceanic|ember",\n'
+        '  "atmosphere": "clean|rain|embers|snow|stars|dust|circuit",\n'
+        '  "motif": "city_neon|tech_lab|cafe|boardroom|mountains|forest|ocean|study|stage_spotlight|factory|desert|cosmos|elevator",\n'
+        '  "sky_top": "#101828",\n'
+        '  "sky_bot": "#3B82F6",\n'
+        '  "wall_top": "#1E293B",\n'
+        '  "wall_bot": "#334155",\n'
+        '  "floor_top": "#0F172A",\n'
+        '  "accent": "#F59E0B",\n'
+        '  "accent2": "#38BDF8",\n'
+        '  "hero_cloth": "#FF6B5E",\n'
+        '  "hero_skin": "#F8E9CC",\n'
+        '  "partner_cloth": "#F6B73C",\n'
+        '  "partner_skin": "#17141F",\n'
+        '  "visual_note": "1 sentence describing unique setting details and background art cues"\n'
+        "}"
+    ),
     "reply": (
         "Draft short replies in this voice: {{voice}}\nVideo: {{title}}\n{{guideRule}}\nComments:\n{{comments}}\n\n"
         'Return JSON: {"replies": [{"id": "...", "skip": false, "reply": "..."}]}'

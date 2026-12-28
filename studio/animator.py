@@ -363,9 +363,23 @@ def _draw_radial_glow(img: Image.Image, cx: int, cy: int, rx: int, ry: int, col:
     img.paste(Image.fromarray(arr.astype(np.uint8)))
 
 
-def _draw_dusk_sky(draw: ImageDraw.ImageDraw, x0: int, y0: int, x1: int, y1: int, s: float):
-    """Draw stickman-skill signature purple -> orchid -> coral -> amber dusk horizon inside a window or street sky."""
-    stops = [(63, 52, 128), (122, 86, 160), (201, 107, 176), (255, 143, 122)]
+def _hex_rgb(val, fallback: tuple) -> tuple:
+    """Parse '#RRGGBB' hex into an RGB tuple, falling back safely."""
+    s = str(val or "").strip().lstrip("#")
+    if len(s) == 6:
+        try:
+            return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16))
+        except ValueError:
+            pass
+    return fallback
+
+
+def _draw_dusk_sky(draw: ImageDraw.ImageDraw, x0: int, y0: int, x1: int, y1: int, s: float,
+                   sky_stops: list[tuple] = None, win_col: tuple = None):
+    """Draw atmospheric sky gradient and silhouette skyline inside windows or outdoor backdrops."""
+    stops = sky_stops or [(63, 52, 128), (122, 86, 160), (201, 107, 176), (255, 143, 122)]
+    lit_win = win_col or (255, 218, 150)
+    bldg_col = _blend(stops[0], (16, 18, 30), 0.55)
     h = max(1, y1 - y0)
     for dy in range(h):
         u = dy / float(h)
@@ -373,7 +387,6 @@ def _draw_dusk_sky(draw: ImageDraw.ImageDraw, x0: int, y0: int, x1: int, y1: int
         lu = (u * (len(stops) - 1)) - seg
         col = _blend(stops[seg], stops[seg + 1], lu)
         draw.line([x0, y0 + dy, x1, y0 + dy], fill=col)
-    # Silhouetted dusk buildings + warm lit apartment windows
     b_widths = [0.18, 0.22, 0.16, 0.24, 0.20]
     bx = x0
     w_tot = max(1, x1 - x0)
@@ -381,16 +394,109 @@ def _draw_dusk_sky(draw: ImageDraw.ImageDraw, x0: int, y0: int, x1: int, y1: int
         bw = int(w_tot * frac) + 2
         bh = int(h * (0.28 + ((bi * 17) % 5) * 0.08))
         by = y1 - bh
-        draw.rectangle([bx, by, min(x1, bx + bw), y1], fill=(56, 36, 82))
+        draw.rectangle([bx, by, min(x1, bx + bw), y1], fill=bldg_col)
         for wx in range(bx + int(8 * s), min(x1 - int(6 * s), bx + bw - int(8 * s)), int(14 * s)):
             for wy in range(by + int(10 * s), y1 - int(10 * s), int(18 * s)):
                 if ((wx + wy) % 3) != 0:
-                    draw.rectangle([wx, wy, wx + int(5 * s), wy + int(7 * s)], fill=(255, 218, 150))
+                    draw.rectangle([wx, wy, wx + int(5 * s), wy + int(7 * s)], fill=lit_win)
         bx += bw
 
 
-def _make_stickman_stage(W: int, H: int, bg_type: str = "cafe") -> Image.Image:
-    """Render full-bleed 9:16 Dusk Cinema stage sets inspired by stickman-skill."""
+def _draw_themed_motif(draw: ImageDraw.ImageDraw, W: int, H: int, s: float, horizon: int, motif: str,
+                       wall_c: tuple, flr_c: tuple, accent: tuple, accent2: tuple, sky_stops: list[tuple]):
+    """Render bespoke outdoor or architectural backdrop art tailored to the story's motif."""
+    if motif == "mountains":
+        _draw_dusk_sky(draw, 0, 0, W, horizon, s, sky_stops=sky_stops, win_col=accent2)
+        draw.rectangle([0, 0, W, horizon], fill=None)
+        # Re-paint clean alpine sky without city buildings
+        for dy in range(horizon):
+            u = dy / float(max(1, horizon))
+            c = _blend(sky_stops[0], sky_stops[-1], u)
+            draw.line([0, dy, W, dy], fill=c)
+        sun_cx, sun_cy, sr = int(W * 0.52), int(H * 0.24), int(90 * s)
+        draw.ellipse([sun_cx - sr, sun_cy - sr, sun_cx + sr, sun_cy + sr], fill=_blend(accent, (255, 244, 214), 0.45))
+        far_ridge = _blend(wall_c, sky_stops[0], 0.4)
+        mid_ridge = _blend(wall_c, (22, 30, 52), 0.45)
+        draw.polygon([(0, horizon), (int(W * 0.18), int(H * 0.34)), (int(W * 0.42), int(H * 0.50)), (int(W * 0.68), int(H * 0.30)), (W, int(H * 0.46)), (W, horizon)], fill=far_ridge)
+        draw.polygon([(0, horizon), (int(W * 0.32), int(H * 0.38)), (int(W * 0.58), int(H * 0.55)), (int(W * 0.86), int(H * 0.36)), (W, horizon)], fill=mid_ridge)
+        # Snow caps
+        draw.polygon([(int(W * 0.32), int(H * 0.38)), (int(W * 0.25), int(H * 0.44)), (int(W * 0.39), int(H * 0.44))], fill=(236, 244, 255))
+        draw.polygon([(int(W * 0.86), int(H * 0.36)), (int(W * 0.78), int(H * 0.43)), (int(W * 0.94), int(H * 0.43))], fill=(236, 244, 255))
+    elif motif == "ocean":
+        for dy in range(horizon):
+            u = dy / float(max(1, horizon))
+            draw.line([0, dy, W, dy], fill=_blend(sky_stops[0], sky_stops[-1], u))
+        mx, my, mr = int(W * 0.74), int(H * 0.20), int(58 * s)
+        draw.ellipse([mx - mr, my - mr, mx + mr, my + mr], fill=_blend(accent2, (240, 250, 255), 0.55))
+        # Distant cliff & lighthouse silhouette
+        draw.polygon([(0, horizon), (0, int(H * 0.46)), (int(W * 0.26), int(H * 0.52)), (int(W * 0.36), horizon)], fill=_blend(wall_c, (12, 24, 42), 0.6))
+        # Shimmering waves across floor/water horizon
+        for wi in range(5):
+            wy = horizon + int((wi * 38 + 18) * s)
+            if wy < H - 40:
+                draw.arc([int(W * (0.1 + wi * 0.05)), wy - int(10 * s), int(W * (0.9 - wi * 0.05)), wy + int(12 * s)], 190, 350, fill=accent, width=max(2, int(3 * s)))
+    elif motif == "forest":
+        for dy in range(horizon):
+            u = dy / float(max(1, horizon))
+            draw.line([0, dy, W, dy], fill=_blend(sky_stops[0], sky_stops[-1], u))
+        # Sunbeams cutting through forest canopy
+        draw.polygon([(int(W * 0.22), 0), (int(W * 0.42), 0), (int(W * 0.75), horizon), (int(W * 0.32), horizon)], fill=_blend(wall_c, accent2, 0.16))
+        tree_cols = [_blend(wall_c, (10, 28, 22), 0.55), _blend(wall_c, (14, 40, 30), 0.35)]
+        for tx_f, th_f, ci in ((0.08, 0.38, 0), (0.24, 0.45, 1), (0.45, 0.36, 0), (0.68, 0.44, 1), (0.88, 0.40, 0)):
+            tx, ty = int(W * tx_f), int(H * th_f)
+            tw = int(95 * s)
+            draw.rectangle([tx - int(8 * s), ty + int(40 * s), tx + int(8 * s), horizon], fill=(38, 28, 22))
+            for tier in range(3):
+                off = tier * int(38 * s)
+                draw.polygon([(tx, ty + off), (tx - tw + tier * int(10 * s), ty + off + int(76 * s)), (tx + tw - tier * int(10 * s), ty + off + int(76 * s))], fill=tree_cols[ci])
+    elif motif == "study":
+        wains_y = int(H * 0.52)
+        draw.rectangle([0, wains_y, W, horizon], fill=_blend(flr_c, (72, 46, 30), 0.5))
+        # Tall bookshelves on both flanks
+        for bx0 in (int(24 * s), W - int(186 * s)):
+            draw.rounded_rectangle([bx0, int(H * 0.14), bx0 + int(162 * s), horizon], radius=8, fill=_blend(wall_c, (24, 16, 12), 0.55), outline=accent2, width=2)
+            for sy in range(int(H * 0.20), horizon - int(24 * s), int(64 * s)):
+                draw.line([bx0 + 6, sy, bx0 + int(156 * s), sy], fill=accent2, width=3)
+                for bi in range(5):
+                    kx = bx0 + int((14 + bi * 28) * s)
+                    bh = int((34 + (bi % 3) * 8) * s)
+                    bcol = accent if bi % 2 == 0 else _blend(accent2, wall_c, 0.35)
+                    draw.rectangle([kx, sy - bh, kx + int(20 * s), sy - 2], fill=bcol)
+        # Central arched window with sky glow
+        wx0, wy0, wx1, wy1 = int(W * 0.34), int(H * 0.14), int(W * 0.66), int(H * 0.44)
+        _draw_dusk_sky(draw, wx0, wy0, wx1, wy1, s, sky_stops=sky_stops, win_col=accent2)
+        draw.rounded_rectangle([wx0, wy0, wx1, wy1], radius=int(24 * s), outline=accent2, width=4)
+    elif motif == "stage_spotlight":
+        # Curtains & dramatic twin stage spotlights
+        curtain = _blend(wall_c, (20, 8, 16), 0.5)
+        draw.rectangle([0, 0, int(W * 0.12), horizon], fill=curtain)
+        draw.rectangle([W - int(W * 0.12), 0, W, horizon], fill=curtain)
+        for lx in (int(W * 0.30), int(W * 0.70)):
+            draw.line([lx, 0, lx, int(H * 0.08)], fill=(26, 26, 36), width=4)
+            draw.ellipse([lx - int(22 * s), int(H * 0.06), lx + int(22 * s), int(H * 0.10)], fill=accent)
+            draw.polygon([(lx - int(18 * s), int(H * 0.10)), (lx + int(18 * s), int(H * 0.10)), (lx + int(145 * s), horizon), (lx - int(145 * s), horizon)], fill=_blend(wall_c, accent2, 0.16))
+        draw.ellipse([int(W * 0.16), horizon + int(14 * s), int(W * 0.84), horizon + int(86 * s)], fill=_blend(flr_c, accent, 0.22))
+    elif motif == "factory":
+        girder = _blend(wall_c, (16, 18, 24), 0.62)
+        draw.rectangle([0, int(H * 0.08), W, int(H * 0.12)], fill=girder)
+        for px in (int(W * 0.14), int(W * 0.86)):
+            draw.rectangle([px - int(14 * s), int(H * 0.12), px + int(14 * s), horizon], fill=girder)
+        # Glowing furnace / telemetry monitor bays
+        draw.rounded_rectangle([int(W * 0.26), int(H * 0.20), int(W * 0.74), int(H * 0.44)], radius=10, fill=(22, 24, 34), outline=accent, width=3)
+        for gi in range(3):
+            gx0 = int(W * (0.31 + gi * 0.14))
+            draw.rounded_rectangle([gx0, int(H * 0.25), gx0 + int(68 * s), int(H * 0.39)], radius=6, fill=_blend(accent, (24, 16, 12), 0.65), outline=accent2, width=2)
+    elif motif == "city_neon":
+        _draw_dusk_sky(draw, 0, 0, W, horizon, s, sky_stops=sky_stops, win_col=accent2)
+        # Neon roof edge & billboard glow
+        draw.rounded_rectangle([int(W * 0.22), int(H * 0.14), int(W * 0.78), int(H * 0.28)], radius=12, fill=(14, 16, 34), outline=accent, width=4)
+        draw.line([int(W * 0.26), int(H * 0.21), int(W * 0.74), int(H * 0.21)], fill=accent2, width=max(3, int(4 * s)))
+    else:
+        _draw_dusk_sky(draw, int(W * 0.54), int(H * 0.15), W - int(32 * s), int(H * 0.44), s, sky_stops=sky_stops, win_col=accent2)
+
+
+def _make_stickman_stage(W: int, H: int, bg_type: str = "cafe", art_theme: dict = None) -> Image.Image:
+    """Render full-bleed 9:16 stage sets driven by dynamic AI art_theme or Dusk Cinema presets."""
     s = W / 720.0
     presets = {
         "cafe":      ((46, 32, 74),   (82, 54, 108),  (62, 42, 82),  (42, 26, 58),  (255, 190, 140)),
@@ -408,6 +514,21 @@ def _make_stickman_stage(W: int, H: int, bg_type: str = "cafe") -> Image.Image:
         "elevator":  ((42, 32, 68),   (76, 51, 98),   (51, 36, 76),  (38, 26, 58),  (255, 198, 110)),
     }
     top_c, wall_c, flr_c, tile_c, glow_c = presets.get(bg_type, presets["cafe"])
+    sky_stops = [(63, 52, 128), (122, 86, 160), (201, 107, 176), (255, 143, 122)]
+    accent, accent2 = glow_c, (85, 214, 204)
+    motif = ""
+    if isinstance(art_theme, dict) and art_theme:
+        top_c = _hex_rgb(art_theme.get("wall_top"), top_c)
+        wall_c = _hex_rgb(art_theme.get("wall_bot"), wall_c)
+        flr_c = _hex_rgb(art_theme.get("floor_top"), flr_c)
+        accent = _hex_rgb(art_theme.get("accent"), accent)
+        accent2 = _hex_rgb(art_theme.get("accent2"), accent2)
+        glow_c = accent
+        tile_c = _blend(flr_c, accent2, 0.24)
+        sky_top = _hex_rgb(art_theme.get("sky_top"), sky_stops[0])
+        sky_bot = _hex_rgb(art_theme.get("sky_bot"), sky_stops[-1])
+        sky_stops = [sky_top, _blend(sky_top, sky_bot, 0.48), _blend(sky_bot, accent, 0.35), sky_bot]
+        motif = str(art_theme.get("motif") or "").lower().strip()
     horizon = int(H * 0.655)
 
     # Smooth vertical wall + perspective floor gradient + soft vignette
@@ -420,11 +541,11 @@ def _make_stickman_stage(W: int, H: int, bg_type: str = "cafe") -> Image.Image:
     yy, xx = np.mgrid[0:H, 0:W]
     dx = (xx - W * 0.5) / (W * 0.62)
     dy = (yy - H * 0.44) / (H * 0.45)
-    vig = np.clip(1.0 - (dx * dx + dy * dy) * 0.32, 0.50, 1.0)[:, :, None]
+    vig = np.clip(1.0 - (dx * dx + dy * dy) * 0.32, 0.52, 1.0)[:, :, None]
     arr = np.clip(arr * vig, 0, 255)
-    # Warm dusk film grade (soft coral-amber warmth)
-    arr[:, :, 0] = np.clip(arr[:, :, 0] * 1.03, 0, 255)
-    arr[:, :, 2] = np.clip(arr[:, :, 2] * 0.98, 0, 255)
+    if not art_theme:
+        arr[:, :, 0] = np.clip(arr[:, :, 0] * 1.03, 0, 255)
+        arr[:, :, 2] = np.clip(arr[:, :, 2] * 0.98, 0, 255)
     img = Image.fromarray(arr.astype(np.uint8))
     _draw_radial_glow(img, W // 2, int(H * 0.42), int(W * 0.48), int(H * 0.28), glow_c, 0.16)
     draw = ImageDraw.Draw(img)
@@ -439,38 +560,36 @@ def _make_stickman_stage(W: int, H: int, bg_type: str = "cafe") -> Image.Image:
             draw.line([0, ry, W, ry], fill=tile_c, width=max(1, int(2 * s)))
     draw.rectangle([0, horizon - int(10 * s), W, horizon + int(4 * s)], fill=_blend(wall_c, (15, 18, 30), 0.6))
 
-    # Rich dusk cinema sets (matching cafe.js / room.js / street.js lighting & architecture)
-    if bg_type in ("cafe", "office", "boardroom", "room"):
-        # Teal wainscoting along lower wall (cafe.js look!)
+    custom_motifs = ("mountains", "ocean", "forest", "study", "stage_spotlight", "factory", "city_neon")
+    if motif in custom_motifs and bg_type not in ("vault", "goldrush", "space", "elevator", "diner", "desert"):
+        _draw_themed_motif(draw, W, H, s, horizon, motif, wall_c, flr_c, accent, accent2, sky_stops)
+    elif bg_type in ("cafe", "office", "boardroom", "room"):
         if bg_type in ("cafe", "room"):
             wains_y = int(H * 0.48)
-            draw.rectangle([0, wains_y, W, horizon - int(10 * s)], fill=(47, 146, 144) if bg_type == "cafe" else (62, 52, 86))
-            draw.rectangle([0, wains_y, W, wains_y + int(10 * s)], fill=(35, 114, 118) if bg_type == "cafe" else (44, 36, 62))
-        # Large dusk window showing twilight gradient + city skyline
+            wains_col = _blend(wall_c, accent2, 0.42) if art_theme else ((47, 146, 144) if bg_type == "cafe" else (62, 52, 86))
+            draw.rectangle([0, wains_y, W, horizon - int(10 * s)], fill=wains_col)
+            draw.rectangle([0, wains_y, W, wains_y + int(10 * s)], fill=_blend(wains_col, (16, 16, 26), 0.3))
         wx0, wy0, wx1, wy1 = int(W * 0.56), int(H * 0.15), W - int(32 * s), int(H * 0.44)
-        _draw_dusk_sky(draw, wx0, wy0, wx1, wy1, s)
-        draw.rounded_rectangle([wx0, wy0, wx1, wy1], radius=int(8 * s), outline=(42, 24, 56), width=max(4, int(6 * s)))
-        draw.line([(wx0 + wx1) // 2, wy0, (wx0 + wx1) // 2, wy1], fill=(42, 24, 56), width=max(3, int(4 * s)))
-        # Soft amber light trapezoid falling onto the floor from the dusk window
-        draw.polygon([(wx0, horizon), (wx1, horizon), (wx1 - int(60 * s), int(H * 0.80)), (wx0 - int(110 * s), int(H * 0.80))], fill=_blend(flr_c, (232, 180, 170), 0.16))
+        _draw_dusk_sky(draw, wx0, wy0, wx1, wy1, s, sky_stops=sky_stops, win_col=accent2)
+        draw.rounded_rectangle([wx0, wy0, wx1, wy1], radius=int(8 * s), outline=_blend(wall_c, (18, 16, 28), 0.65), width=max(4, int(6 * s)))
+        draw.line([(wx0 + wx1) // 2, wy0, (wx0 + wx1) // 2, wy1], fill=_blend(wall_c, (18, 16, 28), 0.65), width=max(3, int(4 * s)))
+        draw.polygon([(wx0, horizon), (wx1, horizon), (wx1 - int(60 * s), int(H * 0.80)), (wx0 - int(110 * s), int(H * 0.80))], fill=_blend(flr_c, accent, 0.16))
         if bg_type == "cafe":
-            # Warm pendant cone lamp on left + framed art accents
             lx = int(W * 0.24)
             draw.line([lx, 0, lx, int(H * 0.13)], fill=(30, 20, 44), width=3)
-            draw.polygon([(lx - int(14 * s), int(H * 0.13)), (lx + int(14 * s), int(H * 0.13)), (lx + int(36 * s), int(H * 0.19)), (lx - int(36 * s), int(H * 0.19))], fill=(138, 74, 58))
-            draw.polygon([(lx - int(34 * s), int(H * 0.19)), (lx + int(34 * s), int(H * 0.19)), (lx + int(125 * s), int(H * 0.58)), (lx - int(125 * s), int(H * 0.58))], fill=_blend(wall_c, (255, 214, 150), 0.12))
+            draw.polygon([(lx - int(14 * s), int(H * 0.13)), (lx + int(14 * s), int(H * 0.13)), (lx + int(36 * s), int(H * 0.19)), (lx - int(36 * s), int(H * 0.19))], fill=_blend(accent, (40, 24, 28), 0.45))
+            draw.polygon([(lx - int(34 * s), int(H * 0.19)), (lx + int(34 * s), int(H * 0.19)), (lx + int(125 * s), int(H * 0.58)), (lx - int(125 * s), int(H * 0.58))], fill=_blend(wall_c, accent, 0.12))
         elif bg_type == "boardroom":
             draw.rounded_rectangle([int(W * 0.14), horizon - int(22 * s), int(W * 0.86), horizon + int(44 * s)], radius=int(12 * s), fill=(128, 76, 44), outline=(74, 42, 22), width=3)
         else:
             draw.rounded_rectangle([int(36 * s), int(H * 0.16), int(W * 0.40), int(H * 0.34)], radius=int(8 * s), fill=(176, 126, 76), outline=(104, 68, 34), width=max(3, int(4 * s)))
             draw.ellipse([W // 2 - int(22 * s), int(H * 0.14), W // 2 + int(22 * s), int(H * 0.14) + int(44 * s)], fill=(238, 242, 246), outline=(30, 41, 59), width=3)
     elif bg_type == "street":
-        _draw_dusk_sky(draw, 0, 0, W, horizon, s)
-        # Warm glowing streetlamp post on left edge
+        _draw_dusk_sky(draw, 0, 0, W, horizon, s, sky_stops=sky_stops, win_col=accent2)
         sx = int(W * 0.14)
         draw.line([sx, int(H * 0.22), sx, horizon], fill=(28, 22, 42), width=max(4, int(6 * s)))
-        draw.ellipse([sx - int(16 * s), int(H * 0.19), sx + int(16 * s), int(H * 0.24)], fill=(255, 224, 150))
-        draw.polygon([(sx - int(14 * s), int(H * 0.24)), (sx + int(14 * s), int(H * 0.24)), (sx + int(130 * s), horizon), (sx - int(90 * s), horizon)], fill=_blend(wall_c, (255, 210, 145), 0.16))
+        draw.ellipse([sx - int(16 * s), int(H * 0.19), sx + int(16 * s), int(H * 0.24)], fill=_blend(accent, (255, 245, 220), 0.5))
+        draw.polygon([(sx - int(14 * s), int(H * 0.24)), (sx + int(14 * s), int(H * 0.24)), (sx + int(130 * s), horizon), (sx - int(90 * s), horizon)], fill=_blend(wall_c, accent, 0.16))
         draw.rectangle([0, horizon - int(8 * s), W, horizon + int(6 * s)], fill=(26, 20, 38))
     elif bg_type == "vault":
         for rx0 in (int(42 * s), W - int(154 * s)):
@@ -541,10 +660,10 @@ def _make_stickman_stage(W: int, H: int, bg_type: str = "cafe") -> Image.Image:
     return img
 
 
-def _make_bg_template(W: int, H: int, theme: dict, style: str, bg_type: str = "") -> Image.Image:
+def _make_bg_template(W: int, H: int, theme: dict, style: str, bg_type: str = "", art_theme: dict = None) -> Image.Image:
     """Pre-render layered gradient, subtle grid, stage spotlight, and grounded floor once per video."""
     if style == "stick-man":
-        return _make_stickman_stage(W, H, bg_type or "office")
+        return _make_stickman_stage(W, H, bg_type or "office", art_theme=art_theme)
     s = W / 720.0
     bg = np.zeros((H, W, 3), dtype=np.uint8)
     top_col = np.array(theme["bg"], dtype=np.float32)
@@ -633,7 +752,7 @@ def _draw_tapered_limb(draw: ImageDraw.ImageDraw, p0: tuple[int, int], p1: tuple
 def _draw_stickman(draw: ImageDraw.ImageDraw, W: int, cx: int, cy: int, s: float, pose: str, scene_t: float,
                    facing: str, col: tuple, theme: dict, speech: str, fonts: dict, pop: float = 1.0,
                    outfit: str = "hoodie", hat: str = "none", glasses: bool = False, mood: str = "",
-                   is_secondary: bool = False):
+                   is_secondary: bool = False, art_theme: dict = None):
     """Draw a 2-bone IK Stick Man with Dusk Cinema silhouette, warm rim light, and crisp facial acting."""
     dir_x = -1 if facing == "left" else 1
     cx = max(int(115 * s), min(W - int(115 * s), cx))
@@ -687,10 +806,14 @@ def _draw_stickman(draw: ImageDraw.ImageDraw, W: int, cx: int, cy: int, s: float
     torso_tilt = int(7 * dir_x * s) if pose in ("point", "run") else (int(-4 * dir_x * s) if pose == "shock" else 0)
     sh_x = cx + torso_tilt // 2
     tw = int(28 * s * scale)
+    hero_cloth = _hex_rgb((art_theme or {}).get("hero_cloth"), (255, 107, 94))
+    hero_skin = _hex_rgb((art_theme or {}).get("hero_skin"), (248, 233, 204))
+    part_cloth = _hex_rgb((art_theme or {}).get("partner_cloth"), (246, 183, 60))
+    part_skin = _hex_rgb((art_theme or {}).get("partner_skin"), (23, 20, 31))
     if is_secondary:
-        t_fill = (36, 52, 82) if outfit == "suit" else ((48, 56, 78) if outfit == "trench" else (246, 183, 60))
+        t_fill = _blend(part_cloth, (36, 52, 82), 0.55) if outfit == "suit" else (_blend(part_cloth, (48, 56, 78), 0.55) if outfit == "trench" else part_cloth)
     else:
-        t_fill = (28, 32, 42) if outfit == "jacket" else ((36, 52, 82) if outfit == "suit" else ((48, 56, 78) if outfit == "trench" else ((255, 107, 94) if outfit in ("hoodie", "casual") else col)))
+        t_fill = _blend(hero_cloth, (28, 32, 42), 0.6) if outfit == "jacket" else (_blend(hero_cloth, (36, 52, 82), 0.6) if outfit == "suit" else (_blend(hero_cloth, (48, 56, 78), 0.6) if outfit == "trench" else (hero_cloth if outfit in ("hoodie", "casual") else col)))
 
     coat_bot = hip_y + int(12 * s) if outfit == "trench" else hip_y
     if outfit in ("hoodie", "casual") or (is_secondary and outfit not in ("suit", "trench", "jacket")):
@@ -751,20 +874,21 @@ def _draw_stickman(draw: ImageDraw.ImageDraw, W: int, cx: int, cy: int, s: float
     for sh_pt, elb_pt, hand_pt in (((arm_sx_l, sh_y), l_elb, l_hand), ((arm_sx_r, sh_y), r_elb, r_hand)):
         _draw_tapered_limb(draw, sh_pt, elb_pt, 10.0 * s, 8.0 * s, arm_col)
         _draw_tapered_limb(draw, elb_pt, hand_pt, 8.0 * s, 6.0 * s, arm_col)
-    hand_fill = (52, 46, 72) if is_secondary else (248, 233, 204)
+    hand_fill = part_skin if is_secondary else hero_skin
     for show_h, (hx_p, hy_p) in ((show_l_hand, l_hand), (show_r_hand, r_hand)):
         if show_h:
             hr = int(7 * s)
             draw.ellipse([hx_p - hr, hy_p - hr, hx_p + hr, hy_p + hr], fill=hand_fill, outline=ink, width=2)
 
-    # Signature Dusk Cinema heads (clean flat vector look matching chars.js, no thick cartoon ink border)
+    # Signature character heads (clean flat vector look driven by story art_theme)
     hx = cx + torso_tilt
     if is_secondary:
-        draw.ellipse([hx - head_r, head_cy - head_r, hx + head_r, head_cy + head_r], fill=(23, 20, 31))
-        draw.arc([hx - head_r + int(2 * s), head_cy - head_r + int(2 * s), hx + head_r - int(2 * s), head_cy + head_r - int(2 * s)], 215, 325, fill=(116, 98, 146), width=max(2, int(2.5 * s)))
+        feat_ink = (255, 255, 255) if sum(part_skin) < 280 else ink
+        draw.ellipse([hx - head_r, head_cy - head_r, hx + head_r, head_cy + head_r], fill=part_skin)
+        draw.arc([hx - head_r + int(2 * s), head_cy - head_r + int(2 * s), hx + head_r - int(2 * s), head_cy + head_r - int(2 * s)], 215, 325, fill=_blend(part_skin, (255, 255, 255), 0.35), width=max(2, int(2.5 * s)))
     else:
-        draw.ellipse([hx - head_r, head_cy - head_r, hx + head_r, head_cy + head_r], fill=(248, 233, 204))
-        draw.arc([hx - head_r + int(2 * s), head_cy - head_r + int(2 * s), hx + head_r - int(2 * s), head_cy + head_r - int(2 * s)], 210, 330, fill=(255, 196, 150), width=max(2, int(2.5 * s)))
+        draw.ellipse([hx - head_r, head_cy - head_r, hx + head_r, head_cy + head_r], fill=hero_skin)
+        draw.arc([hx - head_r + int(2 * s), head_cy - head_r + int(2 * s), hx + head_r - int(2 * s), head_cy + head_r - int(2 * s)], 210, 330, fill=_blend(hero_skin, (255, 255, 255), 0.45), width=max(2, int(2.5 * s)))
 
     # Expressive minimal Dusk Cinema oval eyes, brows & glasses
     blink = (scene_t % 3.4) > 3.28
@@ -1077,27 +1201,56 @@ def _fit_txt(draw: ImageDraw.ImageDraw, text: str, font, max_w: int) -> str:
 
 def _render_frame(W: int, H: int, theme: dict, style: str, scene: dict, line_text: str,
                   scene_t: float, scene_dur: float, global_prog: float, fonts: dict,
-                  bg_template: Image.Image = None, scene_idx: int = 0, total_scenes: int = 1) -> np.ndarray:
+                  bg_template: Image.Image = None, scene_idx: int = 0, total_scenes: int = 1,
+                  art_theme: dict = None) -> np.ndarray:
     bg_type = str(scene.get("bg") or STAGE_ORDER[scene_idx % len(STAGE_ORDER)])
-    img = bg_template.copy() if bg_template is not None else _make_bg_template(W, H, theme, style, bg_type=bg_type)
+    img = bg_template.copy() if bg_template is not None else _make_bg_template(W, H, theme, style, bg_type=bg_type, art_theme=art_theme)
     draw = ImageDraw.Draw(img)
     s = W / 720.0
     is_sm = (style == "stick-man")
 
-    # Subtle ambient atmospheric motes & rain streaks
-    if is_sm and bg_type in ("cafe", "street"):
+    # Story-matched ambient atmosphere particles (rain / snow / embers / stars / circuit / dust)
+    if is_sm:
+        atmo = str((art_theme or {}).get("atmosphere") or ("rain" if bg_type in ("cafe", "street") else "dust")).lower()
+        acc1 = _hex_rgb((art_theme or {}).get("accent"), (255, 224, 175))
+        acc2 = _hex_rgb((art_theme or {}).get("accent2"), (190, 210, 245))
         rng_r = random.Random(scene_idx * 91 + 7)
-        for ri in range(18):
-            rx = int(((rng_r.randint(20, W - 20) + scene_t * 35) % (W - 20)) + 10)
-            ry = int(((rng_r.randint(80, int(H * 0.56)) + scene_t * (260 + (ri % 4) * 35)) % int(H * 0.56)) + int(H * 0.08))
-            rlen = int((14 + (ri % 3) * 6) * s)
-            draw.line([(rx, ry), (rx - int(3 * s), ry + rlen)], fill=(190, 210, 245), width=max(1, int(1.5 * s)))
-    elif is_sm:
-        for pi in range(4):
-            px = int(((pi * 173 + scene_idx * 89 + scene_t * (12 + pi * 3)) % (W - 80)) + 40)
-            py = int(H * 0.56 - ((scene_t * (14 + pi * 4) + pi * 90) % (H * 0.36)))
-            pr = max(1, int((1.5 + pi % 2) * s))
-            draw.ellipse([px - pr, py - pr, px + pr, py + pr], fill=(255, 224, 175))
+        if atmo == "rain":
+            for ri in range(18):
+                rx = int(((rng_r.randint(20, W - 20) + scene_t * 35) % (W - 20)) + 10)
+                ry = int(((rng_r.randint(80, int(H * 0.56)) + scene_t * (260 + (ri % 4) * 35)) % int(H * 0.56)) + int(H * 0.08))
+                rlen = int((14 + (ri % 3) * 6) * s)
+                draw.line([(rx, ry), (rx - int(3 * s), ry + rlen)], fill=_blend(acc2, (210, 228, 255), 0.55), width=max(1, int(1.5 * s)))
+        elif atmo == "snow":
+            for si in range(16):
+                fx = int(((rng_r.randint(20, W - 20) + math.sin(scene_t * 1.4 + si) * 28) % (W - 24)) + 12)
+                fy = int(((rng_r.randint(40, int(H * 0.62)) + scene_t * (48 + (si % 3) * 14)) % int(H * 0.62)) + int(H * 0.05))
+                fr = max(2, int((2.2 + si % 3) * s))
+                draw.ellipse([fx - fr, fy - fr, fx + fr, fy + fr], fill=(238, 246, 255))
+        elif atmo == "embers":
+            for ei in range(14):
+                ex = int(((rng_r.randint(30, W - 30) + math.sin(scene_t * 2.2 + ei) * 22) % (W - 30)) + 15)
+                ey = int(H * 0.62 - ((rng_r.randint(10, int(H * 0.48)) + scene_t * (65 + (ei % 4) * 18)) % int(H * 0.50)))
+                er = max(2, int((2.0 + ei % 3) * s))
+                draw.ellipse([ex - er, ey - er, ex + er, ey + er], fill=acc1 if ei % 2 == 0 else acc2)
+        elif atmo == "stars":
+            for si in range(18):
+                sx = rng_r.randint(24, W - 24)
+                sy = rng_r.randint(int(H * 0.04), int(H * 0.44))
+                sr = max(1, int((1.5 + abs(math.sin(scene_t * 2.8 + si)) * 2.2) * s))
+                draw.ellipse([sx - sr, sy - sr, sx + sr, sy + sr], fill=_blend(acc2, (255, 255, 255), 0.7))
+        elif atmo == "circuit":
+            for ci in range(7):
+                cx_p = int(((rng_r.randint(40, W - 60)) % (W - 80)) + 40)
+                cy_p = int(((rng_r.randint(int(H * 0.12), int(H * 0.52)))))
+                draw.line([cx_p, cy_p, cx_p + int(34 * s), cy_p], fill=acc2 if ci % 2 == 0 else acc1, width=max(1, int(2 * s)))
+                draw.ellipse([cx_p + int(30 * s), cy_p - int(3 * s), cx_p + int(36 * s), cy_p + int(3 * s)], fill=acc1)
+        elif atmo != "clean":
+            for pi in range(5):
+                px = int(((pi * 173 + scene_idx * 89 + scene_t * (12 + pi * 3)) % (W - 80)) + 40)
+                py = int(H * 0.56 - ((scene_t * (14 + pi * 4) + pi * 90) % (H * 0.36)))
+                pr = max(1, int((1.5 + pi % 2) * s))
+                draw.ellipse([px - pr, py - pr, px + pr, py + pr], fill=_blend(acc1, (255, 235, 200), 0.4))
     elif not is_sm:
         for pi in range(5):
             px = int(((pi * 163 + scene_idx * 97 + scene_t * (18 + pi * 5)) % (W - 80)) + 40)
@@ -1298,6 +1451,7 @@ def _render_frame(W: int, H: int, theme: dict, style: str, scene: dict, line_tex
                 glasses=bool(el.get("glasses", False)),
                 mood=str(el.get("mood", "")),
                 is_secondary=is_sec,
+                art_theme=art_theme,
             )
 
     if is_sm:
@@ -1365,7 +1519,8 @@ def _render_frame(W: int, H: int, theme: dict, style: str, scene: dict, line_tex
             bh = len(line_strs) * lh + int(18 * s)
             by0 = int(H * 0.86) - bh // 2
             bx0 = (W - bw) // 2
-            draw.rounded_rectangle([bx0, by0, bx0 + bw, by0 + bh], radius=int(12 * s), fill=(20, 14, 34))
+            pill_bg = _blend(_hex_rgb((art_theme or {}).get("floor_top"), (20, 14, 34)), (8, 10, 18), 0.55)
+            draw.rounded_rectangle([bx0, by0, bx0 + bw, by0 + bh], radius=int(12 * s), fill=pill_bg, outline=_hex_rgb((art_theme or {}).get("accent"), pill_bg), width=1)
             for ri, ls in enumerate(line_strs):
                 draw.text((W // 2, by0 + int(9 * s) + int((ri + 0.5) * lh)), ls, fill=(248, 233, 204), font=fonts["small"], anchor="mm")
     else:
@@ -1400,7 +1555,7 @@ def _render_frame(W: int, H: int, theme: dict, style: str, scene: dict, line_tex
 def render_episode(out_dir: Path, slug: str, lines: list[str], storyboard: list[dict],
                    style: str = "box-world", quality: int = 720, fps: int = 30, cover_line: int = 0,
                    voice: str = "auto", use_remote_tts: bool = True, content_mode: str = "explain",
-                   topic: str = "") -> dict:
+                   topic: str = "", art_theme: dict = None) -> dict:
     """Render full 2D animation MP4 + contact sheet (sheet.jpg) + cover (cover.jpg)."""
     out_dir.mkdir(parents=True, exist_ok=True)
     W = 1080 if int(quality) >= 1080 else 720
@@ -1488,6 +1643,7 @@ def render_episode(out_dir: Path, slug: str, lines: list[str], storyboard: list[
                     content_mode=content_mode,
                     topic=topic,
                     use_ai=use_remote_tts,
+                    art_theme=art_theme,
                 )
             except Exception as e:  # noqa: BLE001
                 print(f"[stickman_film] Chromium render fallback to Pillow: {e}")
@@ -1522,14 +1678,14 @@ def render_episode(out_dir: Path, slug: str, lines: list[str], storyboard: list[
             for i, (ln, dur) in enumerate(zip(lines, durations)):
                 bg_key = str(scenes[i].get("bg") or STAGE_ORDER[i % len(STAGE_ORDER)]) if style == "stick-man" else "_box"
                 if bg_key not in bg_cache:
-                    bg_cache[bg_key] = _make_bg_template(W, H, theme, style, bg_type=bg_key)
+                    bg_cache[bg_key] = _make_bg_template(W, H, theme, style, bg_type=bg_key, art_theme=art_theme)
                 cur_bg = bg_cache[bg_key]
                 n_frames = max(1, int(round(dur * fps)))
                 mid_f = n_frames // 2
                 for fi in range(n_frames):
                     st = fi / float(fps)
                     g_prog = (cum_t + st) / max(0.1, total_dur)
-                    arr = _render_frame(W, H, theme, style, scenes[i], ln, st, dur, g_prog, fonts, bg_template=cur_bg, scene_idx=i, total_scenes=total_sc)
+                    arr = _render_frame(W, H, theme, style, scenes[i], ln, st, dur, g_prog, fonts, bg_template=cur_bg, scene_idx=i, total_scenes=total_sc, art_theme=art_theme)
                     proc.stdin.write(arr.tobytes())
                     if fi == mid_f:
                         im = Image.fromarray(arr)

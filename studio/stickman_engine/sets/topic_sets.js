@@ -1,26 +1,27 @@
 // ===== SET PACK: Topic-matched Dusk Cinema Worlds & Animated Vector Graphics =====
 // Follows the Dusk Cinema palette (#3F3480, #7A56A0, #FF8F7A, #FFC66E, #55D6CC, #1D1536)
 
-function drawTechBackdrop(x, t, titleText = '') {
-  // Deep indigo-violet lab walls & architectural ceiling arches
+function drawTechBackdrop(x, t, titleText = '', th = null) {
+  const T = Object.assign({
+    wall_top: '#1A1336', wall_bot: '#472B66', sky_top: '#3F3480', sky_bot: '#FF8F7A',
+    floor_top: '#3D2C5C', accent: '#FFC66E', accent2: '#55D6CC'
+  }, th || window.FILM_THEME || {});
   let g = x.createLinearGradient(0, -1400, 0, 1100);
-  g.addColorStop(0, '#1A1336');
-  g.addColorStop(0.55, '#2E2258');
-  g.addColorStop(1, '#472B66');
+  g.addColorStop(0, T.wall_top);
+  g.addColorStop(1, T.wall_bot);
   x.fillStyle = g;
   x.fillRect(-1400, -1600, W + 3800, 3200);
 
   // Overhead studio twilight sky clerestory window
   x.save();
-  x.fillStyle = '#3B2868';
+  x.fillStyle = T.floor_top;
   x.fillRect(280, -120, 1360, 210);
   const wg = x.createLinearGradient(0, -120, 0, 90);
-  wg.addColorStop(0, '#3F3480');
-  wg.addColorStop(0.6, '#8F59A8');
-  wg.addColorStop(1, '#FF8F7A');
+  wg.addColorStop(0, T.sky_top);
+  wg.addColorStop(1, T.sky_bot);
   x.fillStyle = wg;
   x.fillRect(300, -100, 1320, 170);
-  x.fillStyle = '#241840';
+  x.fillStyle = T.wall_top;
   for (let gx = 480; gx < 1600; gx += 220) x.fillRect(gx, -105, 14, 180);
   x.restore();
 
@@ -392,3 +393,141 @@ function drawCosmosWorld(x, t) {
   x.fillStyle = 'rgba(255,198,110,.3)';
   x.fillRect(-1400, 756, W + 3800, 6);
 }
+
+function drawAtmo(x, kind, t, acc = '#FFC66E') {
+  if (!kind || kind === 'clean') return;
+  x.save();
+  const r = rng(91);
+  if (kind === 'rain') {
+    x.strokeStyle = 'rgba(232,228,248,.38)'; x.lineWidth = 1.8;
+    for (let i = 0; i < 160; i++) {
+      const bx = -300 + r() * 2500, py = ((r() * 1400 + t * (900 + r() * 350)) % 1400) - 200;
+      x.beginPath(); x.moveTo(bx - py * .12, py); x.lineTo(bx - py * .12 - 5, py + 34); x.stroke();
+    }
+  } else if (kind === 'snow') {
+    x.fillStyle = 'rgba(240,248,255,.72)';
+    for (let i = 0; i < 95; i++) {
+      const sx = -200 + r() * 2300 + Math.sin(t * 1.3 + i) * 28, sy = ((r() * 1200 + t * (85 + r() * 60)) % 1200) - 100;
+      x.beginPath(); x.arc(sx, sy, 2 + r() * 3.5, 0, 7); x.fill();
+    }
+  } else if (kind === 'embers') {
+    for (let i = 0; i < 65; i++) {
+      const ex = -100 + r() * 2100 + Math.sin(t * 2.2 + i) * 26, ey = 920 - ((r() * 900 + t * (120 + r() * 80)) % 950);
+      x.fillStyle = i % 2 ? '#FF8F7A' : '#FFC66E';
+      x.globalAlpha = 0.45 + 0.4 * Math.sin(t * 4 + i);
+      x.beginPath(); x.arc(ex, ey, 2 + r() * 3.5, 0, 7); x.fill();
+    }
+  } else if (kind === 'stars') {
+    x.fillStyle = '#F8E9CC';
+    for (let i = 0; i < 90; i++) {
+      const sx = -300 + r() * 2500, sy = -200 + r() * 760;
+      x.globalAlpha = 0.4 + 0.5 * Math.sin(t * 2.6 + i);
+      x.beginPath(); x.arc(sx, sy, 1.5 + r() * 2.2, 0, 7); x.fill();
+    }
+  } else if (kind === 'circuit') {
+    x.strokeStyle = acc; x.globalAlpha = 0.16; x.lineWidth = 2.5;
+    for (let i = 0; i < 14; i++) {
+      const y = 80 + i * 75;
+      x.beginPath(); x.moveTo(-200, y); x.lineTo(420 + (i % 3) * 240, y); x.lineTo(500 + (i % 3) * 240, y + 35); x.lineTo(2200, y + 35); x.stroke();
+    }
+  } else {
+    x.fillStyle = acc;
+    for (let i = 0; i < 40; i++) {
+      const dx = -100 + ((r() * 2100 + t * 28) % 2200), dy = 100 + r() * 680 + Math.sin(t + i) * 14;
+      x.globalAlpha = 0.25 + 0.25 * Math.sin(t * 2 + i);
+      x.beginPath(); x.arc(dx, dy, 2 + r() * 2.5, 0, 7); x.fill();
+    }
+  }
+  x.restore();
+}
+
+function drawThemedBackdrop(x, themeObj, motif, t, topicLbl = '') {
+  const T = Object.assign({
+    sky_top: '#16213E', sky_bot: '#E94560', wall_top: '#1A1A2E', wall_bot: '#262B44',
+    floor_top: '#111827', accent: '#F59E0B', accent2: '#38BDF8', atmosphere: 'dust'
+  }, themeObj || window.FILM_THEME || {});
+  const m = String(motif || T.motif || 'city_neon').toLowerCase();
+
+  // Bespoke gradient sky / wall
+  let bg = x.createLinearGradient(0, -1200, 0, 820);
+  bg.addColorStop(0, T.sky_top);
+  bg.addColorStop(0.55, T.wall_top);
+  bg.addColorStop(1, T.sky_bot);
+  x.fillStyle = bg;
+  x.fillRect(-1400, -1600, W + 3800, 2600);
+
+  // World-specific layered architectural / nature silhouettes
+  if (m === 'mountains' || m === 'desert') {
+    const sunX = 1120, sunY = m === 'desert' ? 420 : 340;
+    const sg = x.createRadialGradient(sunX, sunY, 15, sunX, sunY, 260);
+    sg.addColorStop(0, T.accent); sg.addColorStop(1, 'rgba(255,200,120,0)');
+    x.fillStyle = sg; x.beginPath(); x.arc(sunX, sunY, 240, 0, 7); x.fill();
+    x.fillStyle = T.wall_bot;
+    x.beginPath(); x.moveTo(-800, 780); x.lineTo(180, 320); x.lineTo(640, 780); x.lineTo(1060, 260); x.lineTo(1620, 780); x.lineTo(2200, 380); x.lineTo(2800, 780); x.closePath(); x.fill();
+    x.fillStyle = T.wall_top;
+    x.beginPath(); x.moveTo(-400, 780); x.lineTo(420, 440); x.lineTo(960, 780); x.lineTo(1480, 410); x.lineTo(2300, 780); x.closePath(); x.fill();
+  } else if (m === 'ocean') {
+    for (let k = 0; k < 4; k++) {
+      const wg = x.createLinearGradient(0, 140 + k * 140, 0, 780);
+      wg.addColorStop(0, T.accent2); wg.addColorStop(1, 'rgba(0,0,0,0)');
+      x.save(); x.globalAlpha = 0.08; x.fillStyle = wg;
+      x.beginPath(); x.moveTo(420 + k * 280, -300); x.lineTo(640 + k * 280, -300); x.lineTo(920 + k * 280, 820); x.lineTo(220 + k * 280, 820); x.closePath(); x.fill(); x.restore();
+    }
+    x.strokeStyle = T.accent2; x.lineWidth = 4; x.globalAlpha = 0.35;
+    for (let wy = 480; wy <= 680; wy += 60) {
+      x.beginPath();
+      for (let wx = -400; wx <= 2400; wx += 90) x.lineTo(wx, wy + Math.sin(wx * 0.015 + t * 2 + wy) * 14);
+      x.stroke();
+    }
+    x.globalAlpha = 1;
+  } else if (m === 'forest') {
+    const r = rng(19);
+    for (let i = 0; i < 14; i++) {
+      const tx = -240 + i * 195 + r() * 40, tw = 26 + r() * 22;
+      x.fillStyle = i % 2 ? T.wall_top : T.wall_bot;
+      x.fillRect(tx, -200, tw, 990);
+      x.beginPath(); x.arc(tx + tw / 2, 160 + r() * 90, 95 + r() * 45, 0, 7); x.fill();
+    }
+  } else if (m === 'study' || m === 'boardroom') {
+    x.fillStyle = T.wall_bot; x.fillRect(-600, 120, 3200, 660);
+    for (const bx of [180, 1480]) {
+      x.fillStyle = T.floor_top; x.beginPath(); x.roundRect(bx, 180, 340, 560, 12); x.fill();
+      for (let s = 0; s < 4; s++) {
+        x.fillStyle = T.wall_top; x.fillRect(bx + 20, 210 + s * 130, 300, 16);
+        for (let b = 0; b < 7; b++) { x.fillStyle = (b + s) % 2 ? T.accent : T.accent2; x.fillRect(bx + 28 + b * 40, 210 + s * 130 - 65 - ((b * 13) % 30), 28, 65 + ((b * 13) % 30)); }
+      }
+    }
+  } else if (m === 'stage_spotlight') {
+    for (const sx of [560, 1360]) {
+      const sg = x.createLinearGradient(sx, 0, 960, 780);
+      sg.addColorStop(0, T.accent); sg.addColorStop(1, 'rgba(0,0,0,0)');
+      x.save(); x.globalAlpha = 0.22; x.fillStyle = sg;
+      x.beginPath(); x.moveTo(sx - 40, -200); x.lineTo(sx + 40, -200); x.lineTo(1320, 790); x.lineTo(600, 790); x.closePath(); x.fill(); x.restore();
+    }
+  } else if (m === 'factory') {
+    for (const [gx, gy, gr] of [[320, 280, 120], [560, 420, 85], [1560, 310, 135]]) {
+      x.save(); x.translate(gx, gy); x.rotate(t * (gx > 900 ? -0.45 : 0.6)); x.strokeStyle = T.accent; x.lineWidth = 14;
+      x.beginPath(); x.arc(0, 0, gr, 0, 7); x.stroke();
+      for (let k = 0; k < 8; k++) { x.rotate(Math.PI / 4); x.fillStyle = T.accent; x.fillRect(-10, -gr - 20, 20, 24); }
+      x.restore();
+    }
+  } else {  // city_neon / skyline
+    const r = rng(31); let px = -300;
+    while (px < 2400) {
+      const bw = 90 + r() * 110, bh = 180 + r() * 320;
+      x.fillStyle = T.wall_bot; x.fillRect(px, 780 - bh, bw, bh);
+      x.fillStyle = T.accent; x.fillRect(px + 10, 780 - bh + 18, 12, 14);
+      x.fillStyle = T.accent2; x.fillRect(px + 38, 780 - bh + 54, 12, 14);
+      px += bw + 12;
+    }
+  }
+
+  // Horizon floor + soft horizon reflection
+  let fg = x.createLinearGradient(0, 770, 0, 1600);
+  fg.addColorStop(0, T.floor_top);
+  fg.addColorStop(1, '#08070E');
+  x.fillStyle = fg; x.fillRect(-1400, 770, W + 3800, 1200);
+  x.fillStyle = T.accent; x.globalAlpha = 0.25; x.fillRect(-1400, 766, W + 3800, 5); x.globalAlpha = 1;
+  drawAtmo(x, T.atmosphere, t, T.accent2);
+}
+

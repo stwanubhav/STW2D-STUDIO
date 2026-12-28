@@ -398,7 +398,115 @@ def main():
             ai.ask_json = orig_ask2
             ai.ready = orig_ready2
 
-        print("ALL TESTS PASSED: workspace, 2D MP4 render, contact sheet, approval, webhook app, IST reschedule, prompts, AI usage, retries, knowledge, TTS, server-info, stick-man story mode, hook/factcheck fix, direct script edit + re-render, custom-script AI enhance + video, Real stickman-skill AI & Playwright film!")
+        # 17. Dynamic AI Art Style & Bespoke Per-Story Themes (Playwright + Pure-CPU Pillow)
+        ocean_theme = {
+            "palette_name": "Deep Ocean Abyss",
+            "motif": "ocean",
+            "atmosphere": "snow",
+            "lighting": "bioluminescent teal depths",
+            "sky_top": "#061529",
+            "sky_bot": "#0e3b5c",
+            "wall_top": "#0a2440",
+            "wall_bot": "#134768",
+            "floor_top": "#081d33",
+            "accent": "#38bdf8",
+            "accent2": "#2dd4bf",
+            "hero_cloth": "#38bdf8",
+            "hero_skin": "#e0f2fe",
+            "partner_cloth": "#2dd4bf",
+            "partner_skin": "#082f49",
+        }
+        forge_theme = {
+            "palette_name": "Volcanic Ember Forge",
+            "motif": "factory",
+            "atmosphere": "embers",
+            "lighting": "molten copper furnace",
+            "sky_top": "#2b0c0c",
+            "sky_bot": "#8c2614",
+            "wall_top": "#290e0c",
+            "wall_bot": "#5e1f14",
+            "floor_top": "#220c09",
+            "accent": "#fb923c",
+            "accent2": "#facc15",
+            "hero_cloth": "#fb923c",
+            "hero_skin": "#fef3c7",
+            "partner_cloth": "#ef4444",
+            "partner_skin": "#450a0a",
+        }
+        # 17a. Pipeline "style" step calls AI art_style prompt & normalizes custom theme
+        style_calls = []
+        orig_ask3, orig_ready3 = ai.ask_json, ai.ready
+        ai.ready = lambda: True
+        def art_style_ai(prompt_txt, **kw):
+            style_calls.append(kw.get("purpose", ""))
+            if kw.get("purpose") == "art_style":
+                return ocean_theme
+            return {}
+        ai.ask_json = art_style_ai
+        try:
+            st_run = {
+                "id": "st-art-test",
+                "demo": False,
+                "content_mode": "story",
+                "custom_topic": "Mariana Trench Mystery",
+                "script": {"title": "Deep Sea Secret", "lines": ["Beneath miles of dark ocean water lies a glowing trench.", "A lone diver followed the sonar signal."]},
+                "style": "stick-man",
+                "log": [],
+            }
+            ws_obj3 = client.get("/api/sync?v=-1").json()["workspaces"][0]
+            pipeline._run_step(wid, st_run, "style", ws_obj3)
+            assert "art_style" in style_calls
+            assert st_run.get("art_theme", {}).get("motif") == "ocean"
+            assert st_run.get("art_theme", {}).get("sky_top") == "#061529"
+        finally:
+            ai.ask_json = orig_ask3
+            ai.ready = orig_ready3
+
+        # Distinct heuristic fallback themes per topic
+        inf_ocean = stickman_film.infer_art_theme(["Deep beneath the ocean waves a submarine found ruins."], "Ocean Ruins")
+        inf_mtn = stickman_film.infer_art_theme(["High on an alpine glacier mountain peak in winter."], "Everest Climb")
+        assert inf_ocean["motif"] != inf_mtn["motif"] and inf_ocean["sky_top"] != inf_mtn["sky_top"]
+
+        # 17b. Visual color/theme separation across two stories in Pure-CPU Pillow & Playwright Canvas
+        from PIL import Image
+        cpu_t1_out = Path(TMP) / "cpu_ocean_theme"
+        cpu_t2_out = Path(TMP) / "cpu_forge_theme"
+        orig_eng_dir2 = stw_cfg.STICKMAN_ENGINE_DIR
+        stw_cfg.STICKMAN_ENGINE_DIR = Path(TMP) / "nonexistent_engine_2"
+        try:
+            l_ocean = ["Sonar pings echoed through the deep ocean trench.", "Bioluminescent creatures lit the dark sea floor."]
+            sb_ocean = animator.default_storyboard(l_ocean, style="stick-man", content_mode="story")
+            res_o = animator.render_episode(cpu_t1_out, "ocean-cpu", l_ocean, sb_ocean, style="stick-man", quality=720, fps=24, use_remote_tts=False, content_mode="story", topic="Deep Ocean", art_theme=ocean_theme)
+
+            l_forge = ["Molten steel poured inside the blazing industrial foundry.", "Sparks flew as the massive turbine roared to life."]
+            sb_forge = animator.default_storyboard(l_forge, style="stick-man", content_mode="story")
+            res_f = animator.render_episode(cpu_t2_out, "forge-cpu", l_forge, sb_forge, style="stick-man", quality=720, fps=24, use_remote_tts=False, content_mode="story", topic="Molten Forge", art_theme=forge_theme)
+
+            arr_o = np.asarray(Image.open(res_o["cover_path"]), dtype=np.float32)
+            arr_f = np.asarray(Image.open(res_f["cover_path"]), dtype=np.float32)
+            # Ocean must be markedly bluer than red; Forge must be markedly redder than blue
+            assert arr_o[:, :, 2].mean() > arr_o[:, :, 0].mean() + 8.0, f"Ocean Pillow frame not blue-dominant: {arr_o.mean(axis=(0,1))}"
+            assert arr_f[:, :, 0].mean() > arr_f[:, :, 2].mean() + 12.0, f"Forge Pillow frame not red-dominant: {arr_f.mean(axis=(0,1))}"
+        finally:
+            stw_cfg.STICKMAN_ENGINE_DIR = orig_eng_dir2
+
+        # Playwright themed procedural renders
+        pw_o_out = Path(TMP) / "pw_ocean_theme"
+        pw_f_out = Path(TMP) / "pw_forge_theme"
+        pw_o_out.mkdir(parents=True, exist_ok=True)
+        pw_wav = pw_o_out / "pw_theme_test.wav"
+        import wave
+        with wave.open(str(pw_wav), "wb") as wf:
+            wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(24000)
+            wf.writeframes(np.zeros(24000 * 4, dtype=np.int16).tobytes())
+        res_pwo = stickman_film.render_stickman_film(pw_o_out, "ocean-pw", l_ocean, [2.0, 2.0], sb_ocean, pw_wav, quality=720, fps=12, content_mode="story", topic="Deep Ocean", use_ai=False, art_theme=ocean_theme)
+        res_pwf = stickman_film.render_stickman_film(pw_f_out, "forge-pw", l_forge, [2.0, 2.0], sb_forge, pw_wav, quality=720, fps=12, content_mode="story", topic="Molten Forge", use_ai=False, art_theme=forge_theme)
+        pwo_arr = np.asarray(Image.open(res_pwo["cover_path"]), dtype=np.float32)
+        pwf_arr = np.asarray(Image.open(res_pwf["cover_path"]), dtype=np.float32)
+        assert pwo_arr[:, :, 2].mean() > pwo_arr[:, :, 0].mean() + 6.0, f"Ocean Playwright frame not blue-dominant: {pwo_arr.mean(axis=(0,1))}"
+        assert pwf_arr[:, :, 0].mean() > pwf_arr[:, :, 2].mean() + 10.0, f"Forge Playwright frame not red-dominant: {pwf_arr.mean(axis=(0,1))}"
+
+        print("ALL TESTS PASSED: workspace, 2D MP4 render, contact sheet, approval, webhook app, IST reschedule, prompts, AI usage, retries, knowledge, TTS, server-info, stick-man story mode, hook/factcheck fix, direct script edit + re-render, custom-script AI enhance + video, Real stickman-skill AI, and per-story dynamic Art Themes!")
 
 
 if __name__ == "__main__":

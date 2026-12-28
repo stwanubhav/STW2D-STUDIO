@@ -415,7 +415,22 @@ def _run_step(wid: str, run: dict, step: str, ws: dict):
         else:
             chosen = preferred
         run["style"] = chosen
-        _note(wid, run, f"style: selected '{chosen}'")
+        lines = (run.get("script") or {}).get("lines") or []
+        scr_txt = "\n".join(f"{i}: {ln}" for i, ln in enumerate(lines))
+        topic_str = str((run.get("topic") or {}).get("topic") or run.get("custom_topic") or (run.get("script") or {}).get("title") or "")
+        from . import stickman_film
+        if not demo and ai.ready() and lines:
+            try:
+                art_dir = ai.ask_json(
+                    prompts.render("art_style", topic=topic_str, style=chosen, contentMode=cm if (cm := run.get("content_mode") or ws.get("content_mode", "explain")) else "explain", script=scr_txt),
+                    purpose="art_style",
+                )
+                run["art_theme"] = stickman_film.normalize_art_theme(art_dir, lines, topic_str)
+            except Exception:  # noqa: BLE001
+                run["art_theme"] = stickman_film.infer_art_theme(lines, topic_str)
+        else:
+            run["art_theme"] = stickman_film.infer_art_theme(lines, topic_str)
+        _note(wid, run, f"style: '{chosen}' + theme '{run['art_theme'].get('palette_name', 'custom')}' ({run['art_theme'].get('motif', 'auto')})")
 
     elif step == "scenes":
         cm = run.get("content_mode") or ws.get("content_mode", "explain")
@@ -460,6 +475,7 @@ def _run_step(wid: str, run: dict, step: str, ws: dict):
             use_remote_tts=not bool(run.get("demo")),
             content_mode=cm,
             topic=str((run.get("topic") or {}).get("topic") or run.get("custom_topic") or run["script"].get("title") or ""),
+            art_theme=run.get("art_theme"),
         )
         run.update(res)
         _note(wid, run, f"render: rendered {res['duration']}s 2D animation MP4")
